@@ -1,0 +1,157 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PasswordManager.DataAccess.Abstractions;
+using PasswordManager.Domain.Configuration;
+using PasswordManager.Domain.Time;
+
+namespace PasswordManager.DataAccess.Connectivity;
+
+/// <summary>
+/// <see cref="IDatabaseConnector"/> over EF Core and the official Npgsql
+/// provider. Health checks go through EF (<c>Database.CanConnect()</c> /
+/// <c>Database.OpenConnection()</c>) against a short-lived context obtained from
+/// the pooled <see cref="IDbContextFactory{TContext}"/>, so probing connectivity
+/// never disturbs the scoped context the repositories and unit of work share.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The explicit startup policy is the contract: one initial attempt bounded by
+/// <see cref="VaultOptions.ConnectBudget"/> (Requirement 9.1), then up to
+/// <see cref="VaultOptions.ConnectRetryCount"/> retries at the fixed
+/// <see cref="VaultOptions.ConnectRetryInterval"/> (Requirement 9.3). The error
+/// surfaces only once every attempt is exhausted (Requirement 9.5). The retry
+/// interval is honored through the injected <see cref="IClock"/> rather than a
+/// direct <see cref="Task.Delay(TimeSpan)"/>, which keeps the policy
+/// deterministically testable (no real waits) — the behavior Property 23
+/// verifies.
+/// </para>
+/// <para>
+/// EF Core's <c>EnableRetryOnFailure</c> execution strategy MAY be layered on
+/// the context as defense-in-depth against transient faults, but it does not
+/// replace this policy; this class owns the "initial attempt + N retries at a
+/// fixed interval driven by the clock" contract.
+/// </para>
+/// </remarks>
+public sealed class NpgsqlDatabaseConnector : IDatabaseConnector
+{
+    private readonly IDbContextFactory<VaultDbContext> _contextFactory;
+    private readonly IClock _clock;
+    private readonly VaultOptions _options;
+    private readonly object _healthGate = new();
+
+    public NpgsqlDatabaseConnector(
+        IDbContextFactory<VaultDbContext> contextFactory,
+        IClock clock,
+        IOptions<VaultOptions> options)
+    {
+        _contextFactory = contextFactory ?? throw new ArgumentNullException(nameof(contextFactory));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _options = options?.Value ?? throw new ArgumentNullException(nameof(options));
+    }
+
+    /// <inheritdoc />
+    public ConnectionHealth Health { get; private set; } = ConnectionHealth.Disconnected;
+
+    /// <inheritdoc />
+    public event EventHandler<ConnectionHealthChangedEventArgs>? ConnectionChanged;
+
+    /// <inheritdoc />
+    public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
+    {
+        // Total attempts = the initial attempt plus the configured retries.
+        var maxRetries = Math.Max(0, _options.ConnectRetryCount);
+        var retryInterval = _options.ConnectRetryInterval;
+        Exception? lastError = null;
+
+        for (var attempt = 0; attempt <= maxRetries; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                if (await TryConnectOnceAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    SetHealth(ConnectionHealth.Connected, error: null);
+                    return true;
+                }
+
+                // CanConnect returned false without throwing: treat as a failed
+                // attempt and record a generic error to surface if we exhaust.
+                lastError = new InvalidOperationException(
+                    "The database reported it is not reachable.");
+            }
+            catch (OperationCanceledException)
+            {
+                // Honor cancellation of the whole connect sequence.
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // Hold the failure; it is surfaced only after retries run out.
+                lastError = ex;
+            }
+
+            // Wait the fixed retry interval before the next attempt, but not
+            // after the final attempt. The wait goes through the injected clock
+            // so tests advance virtual time without real delay.
+            if (attempt < maxRetries)
+            {
+                await _clock.DelayAsync(retryInterval, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        // Every attempt failed: surface the connection error now, not before.
+        SetHealth(ConnectionHealth.Disconnected, lastError);
+        return false;
+    }
+
+    /// <inheritdoc />
+    public void ReportConnectionLost(Exception? error = null)
+    {
+        SetHealth(ConnectionHealth.Disconnected, error);
+    }
+
+    /// <summary>
+    /// Performs a single health-checked connection attempt bounded by the
+    /// connect budget, via EF (<c>CanConnect</c>). Returns whether the database
+    /// is reachable; throws on a connection-level failure.
+    /// </summary>
+    private async Task<bool> TryConnectOnceAsync(CancellationToken cancellationToken)
+    {
+        // Bound each attempt by the connect budget. The linked token cancels the
+        // probe if the budget elapses, surfacing a timeout as a failed attempt.
+        using var budgetCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var budget = _options.ConnectBudget;
+        if (budget > TimeSpan.Zero)
+        {
+            budgetCts.CancelAfter(budget);
+        }
+
+        await using var context = await _contextFactory
+            .CreateDbContextAsync(budgetCts.Token)
+            .ConfigureAwait(false);
+
+        // Health-check through EF. CanConnectAsync returns false (rather than
+        // throwing) when the database is simply unreachable.
+        return await context.Database
+            .CanConnectAsync(budgetCts.Token)
+            .ConfigureAwait(false);
+    }
+
+    private void SetHealth(ConnectionHealth health, Exception? error)
+    {
+        lock (_healthGate)
+        {
+            // Collapse redundant transitions: a disconnected->disconnected report
+            // (e.g. ReportConnectionLost called twice) raises no new signal.
+            if (Health == health)
+            {
+                return;
+            }
+
+            Health = health;
+        }
+
+        ConnectionChanged?.Invoke(this, new ConnectionHealthChangedEventArgs(health, error));
+    }
+}

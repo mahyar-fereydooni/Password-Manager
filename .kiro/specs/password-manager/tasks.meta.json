@@ -1,0 +1,362 @@
+{
+  "pbtResults": {
+    "3.3 Write property test for KDF determinism, salt strength, and iteration floor": {
+      "status": "passed",
+      "lastRunTimestamp": 1793442843988
+    }
+  },
+  "executionHistory": {
+    "3. Implement encryption value objects and KDF": [
+      {
+        "executionId": "dcaf0f86-364b-41f0-b529-34937fad98ca",
+        "chatSessionId": "sess_609694df-a814-4d16-8fe8-3698f735ec4f",
+        "timestamp": 1793442317056
+      },
+      {
+        "executionId": "dcaf0f86-364b-41f0-b529-34937fad98ca",
+        "chatSessionId": "sess_609694df-a814-4d16-8fe8-3698f735ec4f",
+        "timestamp": 1793442875583
+      }
+    ],
+    "3.1 Implement `EncryptedField` and `KdfParameters`": [
+      {
+        "executionId": "7dc7024d-278d-462b-ac19-9e00dc9744e2",
+        "chatSessionId": "sess_609694df-a814-4d16-8fe8-3698f735ec4f",
+        "timestamp": 1793446195140
+      }
+    ],
+    "3.2 Implement `IKeyDerivationService` (PBKDF2/HMAC-SHA256)": [
+      {
+        "executionId": "7dc7024d-278d-462b-ac19-9e00dc9744e2",
+        "chatSessionId": "sess_609694df-a814-4d16-8fe8-3698f735ec4f",
+        "timestamp": 1793446198723
+      }
+    ],
+    "3.3 Write property test for KDF determinism, salt strength, and iteration floor": [
+      {
+        "executionId": "7dc7024d-278d-462b-ac19-9e00dc9744e2",
+        "chatSessionId": "sess_609694df-a814-4d16-8fe8-3698f735ec4f",
+        "timestamp": 1793446202073
+      }
+    ],
+    "4.1 Implement `IFieldCipher` (AES-256-GCM)": [
+      {
+        "executionId": "e475512f-0474-4075-9a1e-2fcb0a00e1c3",
+        "chatSessionId": "sess_330a060b-8a90-447d-8cde-1947182619b6",
+        "timestamp": 1793446229351
+      },
+      {
+        "executionId": "e475512f-0474-4075-9a1e-2fcb0a00e1c3",
+        "chatSessionId": "sess_330a060b-8a90-447d-8cde-1947182619b6",
+        "timestamp": 1793446388465
+      }
+    ],
+    "4. Implement the AEAD field cipher": [
+      {
+        "executionId": "e475512f-0474-4075-9a1e-2fcb0a00e1c3",
+        "chatSessionId": "sess_330a060b-8a90-447d-8cde-1947182619b6",
+        "timestamp": 1793446388611
+      }
+    ],
+    "5.1 Implement `IMasterKeyHolder`": [
+      {
+        "executionId": "ce3e941f-91fd-48b6-8128-57dd2ea00b27",
+        "chatSessionId": "sess_42a225ba-73d8-401b-9eab-0fe03f1ad5ac",
+        "timestamp": 1793446708731
+      },
+      {
+        "executionId": "ce3e941f-91fd-48b6-8128-57dd2ea00b27",
+        "chatSessionId": "sess_42a225ba-73d8-401b-9eab-0fe03f1ad5ac",
+        "timestamp": 1793446904502
+      }
+    ],
+    "5. Implement the wipeable master key holder": [
+      {
+        "executionId": "ce3e941f-91fd-48b6-8128-57dd2ea00b27",
+        "chatSessionId": "sess_42a225ba-73d8-401b-9eab-0fe03f1ad5ac",
+        "timestamp": 1793446904686
+      }
+    ],
+    "6. Checkpoint — encryption core": [
+      {
+        "executionId": "17431860-364f-46a7-9d35-f175cdaf6523",
+        "chatSessionId": "sess_57892875-682e-46f4-a2ba-55c33ebb5745",
+        "timestamp": 1793446961260
+      },
+      {
+        "executionId": "17431860-364f-46a7-9d35-f175cdaf6523",
+        "chatSessionId": "sess_57892875-682e-46f4-a2ba-55c33ebb5745",
+        "timestamp": 1793447055401
+      }
+    ],
+    "7.1 Author the PostgreSQL DDL and schema-init routine": [
+      {
+        "executionId": "855ce0e8-b180-4f56-8d5e-f943e96fcb52",
+        "chatSessionId": "sess_ed24ef5b-6b66-4e3d-9bb1-01eede543116",
+        "timestamp": 1793447986753
+      },
+      {
+        "executionId": "855ce0e8-b180-4f56-8d5e-f943e96fcb52",
+        "chatSessionId": "sess_ed24ef5b-6b66-4e3d-9bb1-01eede543116",
+        "timestamp": 1793449869770
+      }
+    ],
+    "7. Create the database schema": [
+      {
+        "executionId": "855ce0e8-b180-4f56-8d5e-f943e96fcb52",
+        "chatSessionId": "sess_ed24ef5b-6b66-4e3d-9bb1-01eede543116",
+        "timestamp": 1793449869858
+      }
+    ],
+    "7.1 Define the EF Core entity model and `VaultDbContext`": [
+      {
+        "executionId": "cb3c9517-c3c8-4d6a-8bc6-8624f3b1309e",
+        "chatSessionId": "sess_ed24ef5b-6b66-4e3d-9bb1-01eede543116",
+        "timestamp": 1793452446719
+      },
+      {
+        "executionId": "cb3c9517-c3c8-4d6a-8bc6-8624f3b1309e",
+        "chatSessionId": "sess_ed24ef5b-6b66-4e3d-9bb1-01eede543116",
+        "timestamp": 1793452450842
+      },
+      {
+        "executionId": "cb3c9517-c3c8-4d6a-8bc6-8624f3b1309e",
+        "chatSessionId": "sess_ed24ef5b-6b66-4e3d-9bb1-01eede543116",
+        "timestamp": 1793453888041
+      }
+    ],
+    "8.1 Implement `IUnitOfWork` over the `VaultDbContext`": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455254973
+      },
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455278462
+      },
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455592281
+      }
+    ],
+    "8.2 Implement `ICredentialRepository`, `IVaultConfigRepository`, `ICategoryRepository`": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455255152
+      },
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455595953
+      },
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455950978
+      }
+    ],
+    "8.3 Implement `IDatabaseConnector` with connect budget and retry policy": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455255335
+      },
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455954539
+      },
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793456186961
+      }
+    ],
+    "9. Checkpoint — data access": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455255485
+      }
+    ],
+    "10.1 Implement `MasterPasswordService.Setup`": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455255676
+      }
+    ],
+    "11.1 Implement `ISessionService` states and unlock flow": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455255919
+      }
+    ],
+    "11.2 Implement persisted failed-attempt counter and lockout": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455256341
+      }
+    ],
+    "12. Checkpoint — first MVP: set master password, unlock/lock": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455257242
+      }
+    ],
+    "13.1 Implement field validation for credential inputs": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455257675
+      }
+    ],
+    "14.1 Implement add and view (encrypt-on-write / decrypt-on-read)": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455258016
+      }
+    ],
+    "14.2 Implement edit and delete": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455258311
+      }
+    ],
+    "15. Checkpoint — second MVP: store and retrieve encrypted credentials": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455258577
+      }
+    ],
+    "16.1 Implement category create/delete with normalized-name uniqueness": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455258850
+      }
+    ],
+    "16.2 Implement assign and filter-by-category": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455259070
+      }
+    ],
+    "17. Checkpoint — categorization": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455259282
+      }
+    ],
+    "18.1 Implement `IdleTimeoutMonitor` with injectable clock": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455259480
+      }
+    ],
+    "18.2 Wire application-wide input activity source": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455259680
+      }
+    ],
+    "19.1 Register key-wipe on close and catchable crash paths": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455259895
+      }
+    ],
+    "19.2 Implement connection-loss transition from any state": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455260028
+      }
+    ],
+    "20. Checkpoint — locking hardening": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455260248
+      }
+    ],
+    "21.1 Implement current-password re-verification and new-password validation": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455260464
+      }
+    ],
+    "21.2 Implement atomic re-encryption with rollback and key rotation": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455260629
+      }
+    ],
+    "22. Checkpoint — master password change": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455260782
+      }
+    ],
+    "23.1 Implement `UnlockViewModel`": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455260941
+      }
+    ],
+    "23.2 Implement `VaultViewModel`": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455261081
+      }
+    ],
+    "23.3 Implement `CredentialEditViewModel` and `ChangeMasterPasswordViewModel`": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455261300
+      }
+    ],
+    "24.1 Author XAML Views and finalize DI wiring": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455261498
+      }
+    ],
+    "26. Final checkpoint — full application": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793455261633
+      }
+    ],
+    "8. Implement repositories, unit of work, and connector": [
+      {
+        "executionId": "316c04db-f132-416f-8155-1811bcd4df16",
+        "chatSessionId": "sess_81c43519-c31e-4aab-9814-27d492c0575b",
+        "timestamp": 1793456187156
+      }
+    ]
+  }
+}
