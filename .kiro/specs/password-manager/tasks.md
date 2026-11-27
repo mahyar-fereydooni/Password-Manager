@@ -370,15 +370,15 @@ _Goal: WPF Views + ViewModels bound to the services, clearing decrypted data whe
     - _Requirements: 1.1, 2.1, 9.1, 9.2; Design: Architecture, Layer Responsibilities_
 
 - [ ] 25. Integration and timing tests
-  - [ ]* 25.1 Write connectivity and connection-loss integration tests
+  - [ ] 25.1 Write connectivity and connection-loss integration tests
     - Against a disposable PostgreSQL instance: connect within 10s and reach ready-to-unlock (Reqs 9.1, 9.2); connection failure surfaces error and stays locked (Req 9.3); connection loss transitions to `Disconnected` from any prior connected state and wipes the key if unlocked (Req 9.4)
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
-  - [ ]* 25.2 Write end-to-end persistence integration test
+  - [ ] 25.2 Write end-to-end persistence integration test
     - Setup → add credential → lock → unlock → read back, confirming persistence and encryption at rest
     - _Requirements: 4.6, 5.2, 7.5_
 
-  - [ ]* 25.3 Write smoke/timing tests for hardware-dependent budgets
+  - [ ] 25.3 Write smoke/timing tests for hardware-dependent budgets
     - Setup ≤ 5s (Req 1.7); candidate-key derivation ≤ 2s (Req 2.4); category association write ≤ 2s (Req 6.4); tune PBKDF2 iterations if needed, never below 600000
     - _Requirements: 1.7, 2.4, 6.4_
 
