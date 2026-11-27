@@ -147,15 +147,15 @@ _Goal: the PostgreSQL schema defined via the EF Core model, repositories and a U
     - **Property 2** — for any credential written, the persisted bytes of every stored field contain no occurrence of any field's plaintext
     - **Validates: Requirements 7.5, 7.1**
 
-- [~] 9. Checkpoint — data access
+- [x] 9. Checkpoint — data access
   - Ensure all tests pass, ask the user if questions arise.
 
 ### Milestone 3 — Master password setup & unlock (FIRST DEMONSTRABLE MVP)
 
 _Goal: a user can set a master password and unlock/lock the vault. Depends on Milestones 1 and 2. This is the first MVP increment._
 
-- [ ] 10. Implement master password setup
-  - [~] 10.1 Implement `MasterPasswordService.Setup`
+- [x] 10. Implement master password setup
+  - [x] 10.1 Implement `MasterPasswordService.Setup`
     - Validate length (12–128) and confirmation match; on failure reject and leave master material unchanged
     - Generate 16-byte salt, derive key (PBKDF2 ≥ 600000), encrypt the fixed verification constant, persist salt + kdf_params + verification value; never persist password/key; transition to `Unlocked` on success
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6; Design: Setup (Requirement 1), Verification value_
@@ -170,15 +170,15 @@ _Goal: a user can set a master password and unlock/lock the vault. Depends on Mi
     - **Property 7** — setup succeeds only when confirmation equals password and length is valid; otherwise rejected and no master password configured
     - **Validates: Requirements 1.5, 1.6**
 
-- [ ] 11. Implement the session state machine and unlock
-  - [~] 11.1 Implement `ISessionService` states and unlock flow
+- [x] 11. Implement the session state machine and unlock
+  - [x] 11.1 Implement `ISessionService` states and unlock flow
     - Implement `VaultState` machine (Disconnected, NeedsSetup, Locked, LockedOut, Unlocked) with `StateChanged` event
     - `Unlock`: reject empty/over-128 input without counting a failure; derive candidate key; authenticated-decrypt the verification value; success → `Unlocked` + reset counter; failure → stay `Locked` + increment counter + auth-failure message
     - `Lock`: wipe the master key first, then transition to `Locked`
     - Startup routing: connected + no config → `NeedsSetup`; connected + config → `Locked`
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.3; Design: Lock / Unlock State Machine, Unlock (Requirement 2)_
 
-  - [~] 11.2 Implement persisted failed-attempt counter and lockout
+  - [x] 11.2 Implement persisted failed-attempt counter and lockout
     - Persist `failed_attempts` and `lockout_until` in `vault_config`; on 5th consecutive failure enter `LockedOut` for 30s; reject attempts until `now() >= lockout_until` (injected clock), then reset counter to 0
     - _Requirements: 2.7, 2.8; Design: Transition rules, Lockout clock trust_
 

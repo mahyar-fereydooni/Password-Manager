@@ -1,9 +1,12 @@
 namespace PasswordManager.Application.Abstractions;
-
-/// <summary>
-/// Owns the lock/unlock state machine and session lifetime.
-/// Implemented in Milestone 3.
-/// </summary>
+public enum VaultState { Disconnected, NeedsSetup, Locked, LockedOut, Unlocked }
+public sealed record UnlockResult(bool Success, string? Error = null);
 public interface ISessionService
 {
+    VaultState State { get; }
+    event EventHandler<VaultState>? StateChanged;
+    void RefreshConnection();
+    UnlockResult Unlock(ReadOnlySpan<char> masterPassword);
+    void Lock();
+    void NotifyActivity();
 }

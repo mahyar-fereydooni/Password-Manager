@@ -1,9 +1,6 @@
 namespace PasswordManager.Application.Abstractions;
-
-/// <summary>
-/// Sets up, verifies, and changes the master password.
-/// Implemented in Milestones 3 and 7.
-/// </summary>
+public sealed record SetupResult(bool Success, string? Error = null);
 public interface IMasterPasswordService
 {
+    SetupResult Setup(ReadOnlySpan<char> password, ReadOnlySpan<char> confirm);
 }
