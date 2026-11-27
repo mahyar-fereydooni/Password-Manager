@@ -11,29 +11,14 @@ using PasswordManager.Domain.Configuration;
 namespace PasswordManager.DataAccess.DependencyInjection;
 
 /// <summary>
-/// Registers the data-access layer's services. Milestone 2 moves persistence to
-/// EF Core 10 with the official Npgsql provider: the <see cref="VaultDbContext"/>
-/// (configured via <c>UseNpgsql</c>) and the idempotent EF schema initializer are
-/// wired here. The repositories, unit of work, and connector follow in
-/// subsequent tasks.
+/// Registers EF Core persistence and connection-health services.
 /// </summary>
 public static class DataAccessServiceCollectionExtensions
 {
     public static IServiceCollection AddDataAccess(this IServiceCollection services)
     {
-        // The EF Core DbContext that owns the vault schema and backs the
-        // repositories/unit of work (task 8.x). Configured against PostgreSQL
-        // with the official Npgsql provider; the connection string comes from
-        // the bound VaultOptions.
-        services.AddDbContext<VaultDbContext>((sp, options) =>
-        {
-            var vaultOptions = sp.GetRequiredService<IOptions<VaultOptions>>().Value;
-            options.UseNpgsql(vaultOptions.ConnectionString);
-        });
-
-        // Pooled DbContext factory used by the connector for short-lived health
-        // checks (task 8.3). Pooling keeps connectivity probes cheap and avoids
-        // disturbing the scoped context shared by the repositories/unit of work.
+        // The factory also registers a scoped context for repositories and the
+        // unit of work. Connectivity probes use separate short-lived contexts.
         services.AddPooledDbContextFactory<VaultDbContext>((sp, options) =>
         {
             var vaultOptions = sp.GetRequiredService<IOptions<VaultOptions>>().Value;
@@ -60,7 +45,7 @@ public static class DataAccessServiceCollectionExtensions
         // policy and the connection-health signal (task 8.3). Singleton: it
         // owns connection-health state consumed across the session lifetime and
         // raises ConnectionChanged that the session state machine subscribes to.
-        services.AddSingleton<IDatabaseConnector, NpgsqlDatabaseConnector>();
+        services.AddSingleton<IDatabaseConnector, EfDatabaseConnector>();
 
         return services;
     }

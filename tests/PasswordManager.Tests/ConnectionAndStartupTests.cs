@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.DependencyInjection;
 using PasswordManager.DataAccess;
 using PasswordManager.DataAccess.Abstractions;
 using PasswordManager.DataAccess.Connectivity;
+using PasswordManager.DataAccess.DependencyInjection;
 using PasswordManager.DataAccess.Schema;
 using PasswordManager.Domain.Configuration;
 using PasswordManager.Domain.Time;
@@ -12,11 +14,30 @@ namespace PasswordManager.Tests;
 public class ConnectionAndStartupTests
 {
     [Fact]
+    public void Data_access_uses_the_same_ef_configuration_for_scoped_and_health_check_contexts()
+    {
+        var services = new ServiceCollection();
+        services.AddOptions();
+        services.Configure<VaultOptions>(options => options.ConnectionString = "Host=localhost;Database=vault_test");
+        services.AddSingleton<IClock, SystemClock>();
+        services.AddDataAccess();
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        using var scope = provider.CreateScope();
+        var scopedContext = scope.ServiceProvider.GetRequiredService<VaultDbContext>();
+        using var probeContext = provider.GetRequiredService<IDbContextFactory<VaultDbContext>>().CreateDbContext();
+
+        Assert.Same(scopedContext, scope.ServiceProvider.GetRequiredService<VaultDbContext>());
+        Assert.NotSame(scopedContext, probeContext);
+        Assert.Equal(scopedContext.Database.GetConnectionString(), probeContext.Database.GetConnectionString());
+        Assert.IsType<EfDatabaseConnector>(provider.GetRequiredService<IDatabaseConnector>());
+    }
+
+    [Fact]
     public async Task Timeouts_are_retried_and_reported_after_exhaustion()
     {
         var factory = new TimeoutFactory();
         var clock = new FakeClock();
-        var connector = new NpgsqlDatabaseConnector(factory, clock, Options.Create(new VaultOptions
+        var connector = new EfDatabaseConnector(factory, clock, Options.Create(new VaultOptions
         {
             ConnectBudgetSeconds = 1, ConnectRetryCount = 2, ConnectRetryIntervalSeconds = 4
         }));
@@ -34,7 +55,7 @@ public class ConnectionAndStartupTests
     public async Task Caller_cancellation_stops_retries()
     {
         var factory = new TimeoutFactory();
-        var connector = new NpgsqlDatabaseConnector(factory, new FakeClock(), Options.Create(new VaultOptions()));
+        var connector = new EfDatabaseConnector(factory, new FakeClock(), Options.Create(new VaultOptions()));
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connector.ConnectAsync(cts.Token));
         Assert.Equal(1, factory.Attempts);

@@ -36,7 +36,7 @@ public class PostgresIntegrationTests
     [PostgresFact]
     public async Task Connector_publishes_readiness_only_after_initialization_succeeds()
     {
-        var connector = new NpgsqlDatabaseConnector(new ContextFactory(), new SystemClock(), Options.Create(new VaultOptions { ConnectRetryCount = 0 }));
+        var connector = new EfDatabaseConnector(new ContextFactory(), new SystemClock(), Options.Create(new VaultOptions { ConnectRetryCount = 0 }));
         var states = new List<ConnectionHealth>();
         connector.ConnectionChanged += (_, e) => states.Add(e.Health);
         await Assert.ThrowsAsync<InvalidOperationException>(() => connector.ConnectAsync(initialize: _ =>

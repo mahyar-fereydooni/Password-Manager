@@ -32,14 +32,14 @@ namespace PasswordManager.DataAccess.Connectivity;
 /// fixed interval driven by the clock" contract.
 /// </para>
 /// </remarks>
-public sealed class NpgsqlDatabaseConnector : IDatabaseConnector
+public sealed class EfDatabaseConnector : IDatabaseConnector
 {
     private readonly IDbContextFactory<VaultDbContext> _contextFactory;
     private readonly IClock _clock;
     private readonly VaultOptions _options;
     private readonly object _healthGate = new();
 
-    public NpgsqlDatabaseConnector(
+    public EfDatabaseConnector(
         IDbContextFactory<VaultDbContext> contextFactory,
         IClock clock,
         IOptions<VaultOptions> options)
