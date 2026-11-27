@@ -108,6 +108,24 @@ public sealed class CredentialRepository : ICredentialRepository
         _dbContext.Credentials.Remove(entity);
     }
 
+    public void AssignCategory(Guid credentialId, Guid? categoryId)
+    {
+        if (!_dbContext.Credentials.Any(c => c.Id == credentialId))
+            throw new InvalidOperationException($"No credential exists with id '{credentialId}'.");
+
+        if (categoryId is not { } id)
+        {
+            _dbContext.CredentialCategories.RemoveRange(
+                _dbContext.CredentialCategories.Where(c => c.CredentialId == credentialId));
+            return;
+        }
+
+        if (!_dbContext.Categories.Any(c => c.Id == id))
+            throw new InvalidOperationException($"No category exists with id '{id}'.");
+        if (!_dbContext.CredentialCategories.Any(c => c.CredentialId == credentialId && c.CategoryId == id))
+            _dbContext.CredentialCategories.Add(new CredentialCategoryEntity { CredentialId = credentialId, CategoryId = id });
+    }
+
     // Authentication detects malformed or forged values without accepting caller-owned
     // mutable buffers. It cannot prove which implementation produced valid ciphertext,
     // nor protect direct DbContext/SQL access by code outside this repository.

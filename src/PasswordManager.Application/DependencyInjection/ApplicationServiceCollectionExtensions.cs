@@ -9,6 +9,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ISessionService>(sp => sp.GetRequiredService<SessionService>());
         services.AddScoped<IMasterPasswordService, MasterPasswordService>();
         services.AddScoped<ICredentialService, CredentialService>();
+        services.AddScoped<ICategoryService, CategoryService>();
         return services;
     }
 }

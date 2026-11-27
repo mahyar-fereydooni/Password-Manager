@@ -65,6 +65,12 @@ public sealed class CredentialService(
         Write(() => repository.Delete(id));
     }
 
+    public void AssignCategory(Guid credentialId, Guid? categoryId)
+    {
+        EnsureUnlocked();
+        Write(() => repository.AssignCategory(credentialId, categoryId));
+    }
+
     private static void Validate(CredentialInput input)
     {
         ArgumentNullException.ThrowIfNull(input);

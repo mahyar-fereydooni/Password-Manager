@@ -246,13 +246,13 @@ _Goal: a user can store and retrieve encrypted credentials with validation and e
 
 _Goal: create/delete categories (case-insensitive uniqueness), assign, filter, and association-preserving delete. Depends on Milestone 4._
 
-- [ ] 16. Implement `ICategoryService` and association handling
-  - [~] 16.1 Implement category create/delete with normalized-name uniqueness
+- [x] 16. Implement `ICategoryService` and association handling
+  - [x] 16.1 Implement category create/delete with normalized-name uniqueness
     - `CreateCategory`: validate length 1–50; reject case-insensitive duplicates via `name_normalized` pre-check plus the DB UNIQUE constraint; persist
     - `DeleteCategory`: association-preserving (remove `credential_category` rows via cascade; keep credentials)
     - _Requirements: 6.1, 6.2, 6.3, 6.6; Design: ICategoryService, Notes on schema decisions_
 
-  - [~] 16.2 Implement assign and filter-by-category
+  - [x] 16.2 Implement assign and filter-by-category
     - `AssignCategory` persists the association; `ListCredentials(categoryId)` returns exactly the associated set (empty list when none)
     - _Requirements: 4.8, 6.4, 6.5; Design: ICredentialService, ICategoryService_
 
@@ -276,7 +276,7 @@ _Goal: create/delete categories (case-insensitive uniqueness), assign, filter, a
     - **Property 19** — deleting a category removes only associations and retains every affected credential
     - **Validates: Requirements 6.6**
 
-- [~] 17. Checkpoint — categorization
+- [x] 17. Checkpoint — categorization
   - Ensure all tests pass, ask the user if questions arise.
 
 ### Milestone 6 — Locking hardening & lifecycle

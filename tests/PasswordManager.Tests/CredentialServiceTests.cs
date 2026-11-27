@@ -77,6 +77,24 @@ public class CredentialServiceTests
         Assert.Empty(fixture.Repository.List(null));
     }
 
+    [Fact]
+    public void Assignments_filter_credentials_and_are_guarded_by_session()
+    {
+        using var fixture = new Fixture();
+        var first = fixture.Service.AddCredential(new("first", "user", "password"));
+        var second = fixture.Service.AddCredential(new("second", "user", "password"));
+        var category = Guid.NewGuid();
+        fixture.Service.AssignCategory(first, category);
+        fixture.Service.AssignCategory(first, category);
+        Assert.Equal(first, Assert.Single(fixture.Service.ListCredentials(category)).Id);
+        Assert.Empty(fixture.Service.ListCredentials(Guid.NewGuid()));
+        fixture.Service.AssignCategory(first, null);
+        Assert.Empty(fixture.Service.ListCredentials(category));
+        Assert.Equal(2, fixture.Service.ListCredentials().Count);
+        fixture.Session.State = VaultState.Locked;
+        Assert.Throws<InvalidOperationException>(() => fixture.Service.AssignCategory(second, category));
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly MasterKeyHolder holder = new();
@@ -91,12 +109,18 @@ public class CredentialServiceTests
     private sealed class FakeRepository : ICredentialRepository
     {
         private readonly Dictionary<Guid, CredentialRecord> records = new();
+        private readonly HashSet<(Guid Credential, Guid Category)> associations = [];
         public bool FailInsert { get; set; }
         public Guid Insert(CredentialRecord record) { if (FailInsert) throw new InvalidOperationException(); var id = Guid.NewGuid(); records.Add(id, record with { Id = id }); return id; }
         public CredentialRecord Get(Guid id) => records[id];
-        public IReadOnlyList<CredentialRecord> List(Guid? categoryId) => records.Values.ToList();
+        public IReadOnlyList<CredentialRecord> List(Guid? categoryId) => records.Values.Where(r => categoryId is null || associations.Contains((r.Id, categoryId.Value))).ToList();
         public void Update(CredentialRecord record) => records[record.Id] = record;
         public void Delete(Guid id) => records.Remove(id);
+        public void AssignCategory(Guid credentialId, Guid? categoryId)
+        {
+            if (categoryId is { } id) associations.Add((credentialId, id));
+            else associations.RemoveWhere(a => a.Credential == credentialId);
+        }
     }
     private sealed class FakeUnitOfWork : IUnitOfWork
     {

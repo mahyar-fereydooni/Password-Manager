@@ -46,4 +46,7 @@ public interface ICredentialRepository
     /// <summary>Removes a credential by its identity.</summary>
     /// <param name="id">The credential identity to delete.</param>
     void Delete(Guid id);
+
+    /// <summary>Adds a category association, or removes all associations when categoryId is null.</summary>
+    void AssignCategory(Guid credentialId, Guid? categoryId);
 }

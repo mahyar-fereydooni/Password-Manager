@@ -29,6 +29,46 @@ public sealed class PostgresFactAttribute : FactAttribute
 
 public class PostgresIntegrationTests
 {
+    [PostgresFact]
+    public async Task Categories_filter_assign_and_delete_without_deleting_credentials()
+    {
+        await using var context = CreateContext();
+        await new EfSchemaInitializer(context).InitializeAsync();
+        using var holder = new MasterKeyHolder();
+        holder.SetKey(RandomNumberGenerator.GetBytes(32));
+        var cipher = new FieldCipher();
+        var credentials = new CredentialRepository(context, cipher, holder);
+        var categories = new CategoryRepository(context);
+        using var work = new EfUnitOfWork(context);
+        var field = cipher.Encrypt([1], holder.UseKey());
+        work.Begin();
+        var first = credentials.Insert(new CredentialRecord(Guid.Empty, field, field, field, null));
+        var second = credentials.Insert(new CredentialRecord(Guid.Empty, field, field, field, null));
+        var cat = categories.Insert(new Category(Guid.Empty, Guid.NewGuid().ToString("N")));
+        var other = categories.Insert(new Category(Guid.Empty, Guid.NewGuid().ToString("N")));
+        work.Commit();
+        try
+        {
+            work.Begin(); credentials.AssignCategory(first, cat); work.Commit();
+            work.Begin(); credentials.AssignCategory(first, cat); credentials.AssignCategory(first, other); work.Commit();
+            Assert.Equal(first, Assert.Single(credentials.List(cat)).Id);
+            Assert.Equal(first, Assert.Single(credentials.List(other)).Id);
+            work.Begin(); categories.Delete(cat); work.Commit();
+            Assert.Empty(credentials.List(cat));
+            Assert.Equal(first, credentials.Get(first).Id);
+            Assert.Equal(second, credentials.Get(second).Id);
+            work.Begin(); credentials.AssignCategory(first, null); work.Commit();
+            Assert.Empty(credentials.List(other));
+            work.Begin();
+            Assert.Throws<InvalidOperationException>(() => credentials.AssignCategory(first, Guid.NewGuid()));
+            work.Rollback();
+        }
+        finally
+        {
+            work.Begin(); credentials.Delete(first); credentials.Delete(second); categories.Delete(cat); categories.Delete(other); work.Commit();
+        }
+    }
+
     private static VaultDbContext CreateContext() => new(new DbContextOptionsBuilder<VaultDbContext>()
         .UseNpgsql(Environment.GetEnvironmentVariable("PASSWORD_MANAGER_TEST_DATABASE"))
         .Options);

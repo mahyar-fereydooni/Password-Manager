@@ -11,4 +11,6 @@ public interface ICredentialService
     void UpdateCredential(Guid id, CredentialInput input);
     void DeleteCredential(Guid id);
     IReadOnlyList<CredentialSummary> ListCredentials(Guid? categoryId = null);
+    // Adds an association; null removes all category associations for the credential.
+    void AssignCategory(Guid credentialId, Guid? categoryId);
 }
