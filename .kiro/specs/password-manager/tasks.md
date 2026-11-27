@@ -208,8 +208,8 @@ _Goal: a user can set a master password and unlock/lock the vault. Depends on Mi
 
 _Goal: a user can store and retrieve encrypted credentials with validation and encrypt-on-write/decrypt-on-read. Depends on Milestones 1, 2, 3._
 
-- [ ] 13. Implement credential input validation
-  - [~] 13.1 Implement field validation for credential inputs
+- [x] 13. Implement credential input validation
+  - [x] 13.1 Implement field validation for credential inputs
     - Validate service name (1–100, non-whitespace), username (1–255, non-whitespace), password (1–255, non-whitespace), optional service address (0–2048); reject with the specific invalid-field message; used by both add and edit paths
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.5; Design: Notes on schema decisions (validation in service layer)_
 
@@ -218,14 +218,14 @@ _Goal: a user can store and retrieve encrypted credentials with validation and e
     - **Property 14** — save accepted iff name/username/password are non-whitespace and within max lengths and service address within 2048; on rejection the reported field actually violates its rule (generators around 100/255/2048 and whitespace-only)
     - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 5.5**
 
-- [ ] 14. Implement `ICredentialService` CRUD
-  - [~] 14.1 Implement add and view (encrypt-on-write / decrypt-on-read)
+- [x] 14. Implement `ICredentialService` CRUD
+  - [x] 14.1 Implement add and view (encrypt-on-write / decrypt-on-read)
     - `AddCredential`: validate → encrypt each field via `IFieldCipher` → persist via repository/unit of work; return confirmation
     - `GetCredential`: decrypt fields; on integrity failure surface a "could not be decrypted" error, return no field values, leave the stored record unchanged
     - `ListCredentials`: decrypt only service names for the list
     - _Requirements: 4.1, 4.6, 4.7, 5.1, 5.2, 5.3; Design: CredentialService, ICredentialService_
 
-  - [~] 14.2 Implement edit and delete
+  - [x] 14.2 Implement edit and delete
     - `UpdateCredential`: validate; on invalid field reject the save, identify the field, and leave the stored record unchanged; on valid input re-encrypt updated fields and persist
     - `DeleteCredential`: remove from database (confirmation enforced at the VM layer)
     - _Requirements: 5.4, 5.5, 5.6, 5.7; Design: ICredentialService_
@@ -239,7 +239,7 @@ _Goal: a user can store and retrieve encrypted credentials with validation and e
     - Confirmation message on successful save (Req 4.7); list shows a service-name entry per credential while unlocked (Req 5.1); delete requires confirmation then removes from DB and list (Reqs 5.6, 5.7); reject writing an unencrypted field object (Req 7.6)
     - _Requirements: 4.7, 5.1, 5.6, 5.7, 7.6_
 
-- [~] 15. Checkpoint — second MVP: store and retrieve encrypted credentials
+- [x] 15. Checkpoint — second MVP: store and retrieve encrypted credentials
   - Ensure all tests pass, ask the user if questions arise.
 
 ### Milestone 5 — Categorization
