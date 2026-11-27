@@ -56,7 +56,7 @@ public sealed class NpgsqlDatabaseConnector : IDatabaseConnector
     public event EventHandler<ConnectionHealthChangedEventArgs>? ConnectionChanged;
 
     /// <inheritdoc />
-    public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default, Func<CancellationToken, Task>? initialize = null)
     {
         // Total attempts = the initial attempt plus the configured retries.
         var maxRetries = Math.Max(0, _options.ConnectRetryCount);
@@ -67,13 +67,10 @@ public sealed class NpgsqlDatabaseConnector : IDatabaseConnector
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            bool connected = false;
             try
             {
-                if (await TryConnectOnceAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    SetHealth(ConnectionHealth.Connected, error: null);
-                    return true;
-                }
+                connected = await TryConnectOnceAsync(cancellationToken).ConfigureAwait(false);
 
                 // CanConnect returned false without throwing: treat as a failed
                 // attempt and record a generic error to surface if we exhaust.
@@ -93,6 +90,24 @@ public sealed class NpgsqlDatabaseConnector : IDatabaseConnector
             {
                 // Hold the failure; it is surfaced only after retries run out.
                 lastError = ex;
+            }
+
+            if (connected)
+            {
+                if (initialize is not null)
+                {
+                    try
+                    {
+                        await initialize(cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        SetHealth(ConnectionHealth.Disconnected, ex, notifyUnchanged: true);
+                        throw;
+                    }
+                }
+                SetHealth(ConnectionHealth.Connected, error: null);
+                return true;
             }
 
             // Wait the fixed retry interval before the next attempt, but not

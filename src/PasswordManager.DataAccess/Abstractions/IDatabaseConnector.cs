@@ -49,8 +49,9 @@ public interface IDatabaseConnector
     /// <see langword="false"/>.
     /// </summary>
     /// <param name="cancellationToken">Cancels the connect sequence.</param>
+    /// <param name="initialize">Optional initialization to complete before publishing connected health. Exceptions are reported and propagated.</param>
     /// <returns><see langword="true"/> if a connection was established; otherwise <see langword="false"/>.</returns>
-    Task<bool> ConnectAsync(CancellationToken cancellationToken = default);
+    Task<bool> ConnectAsync(CancellationToken cancellationToken = default, Func<CancellationToken, Task>? initialize = null);
 
     /// <summary>
     /// Records that the database connection was lost mid-session. Flips

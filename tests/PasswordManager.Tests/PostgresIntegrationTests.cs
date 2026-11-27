@@ -7,6 +7,12 @@ using PasswordManager.Domain.Encryption;
 using PasswordManager.Domain.Persistence;
 using PasswordManager.Encryption;
 using System.Security.Cryptography;
+using Npgsql;
+using Microsoft.Extensions.Options;
+using PasswordManager.DataAccess.Connectivity;
+using PasswordManager.DataAccess.Abstractions;
+using PasswordManager.Domain.Configuration;
+using PasswordManager.Domain.Time;
 
 namespace PasswordManager.Tests;
 
@@ -26,6 +32,56 @@ public class PostgresIntegrationTests
     private static VaultDbContext CreateContext() => new(new DbContextOptionsBuilder<VaultDbContext>()
         .UseNpgsql(Environment.GetEnvironmentVariable("PASSWORD_MANAGER_TEST_DATABASE"))
         .Options);
+
+    [PostgresFact]
+    public async Task Connector_publishes_readiness_only_after_initialization_succeeds()
+    {
+        var connector = new NpgsqlDatabaseConnector(new ContextFactory(), new SystemClock(), Options.Create(new VaultOptions { ConnectRetryCount = 0 }));
+        var states = new List<ConnectionHealth>();
+        connector.ConnectionChanged += (_, e) => states.Add(e.Health);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => connector.ConnectAsync(initialize: _ =>
+        {
+            Assert.Equal(ConnectionHealth.Disconnected, connector.Health);
+            throw new InvalidOperationException("schema failure");
+        }));
+        Assert.DoesNotContain(ConnectionHealth.Connected, states);
+        Assert.True(await connector.ConnectAsync(initialize: _ =>
+        {
+            Assert.Equal(ConnectionHealth.Disconnected, connector.Health);
+            return Task.CompletedTask;
+        }));
+        Assert.Equal(ConnectionHealth.Connected, states.Last());
+    }
+
+    private sealed class ContextFactory : IDbContextFactory<VaultDbContext>
+    {
+        public VaultDbContext CreateDbContext() => CreateContext();
+    }
+
+    [PostgresFact]
+    public async Task Schema_initialization_rejects_an_existing_unrelated_schema()
+    {
+        var schema = "pm_test_" + Guid.NewGuid().ToString("N");
+        await using var admin = CreateContext();
+        // The identifier is generated entirely from a GUID, not user input.
+#pragma warning disable EF1002
+        await admin.Database.ExecuteSqlRawAsync($"CREATE SCHEMA \"{schema}\"");
+        try
+        {
+            await admin.Database.ExecuteSqlRawAsync($"CREATE TABLE \"{schema}\".unrelated (id integer)");
+            var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("PASSWORD_MANAGER_TEST_DATABASE"))
+            {
+                SearchPath = schema
+            };
+            await using var context = new VaultDbContext(new DbContextOptionsBuilder<VaultDbContext>().UseNpgsql(connection.ConnectionString).Options);
+            await Assert.ThrowsAnyAsync<Exception>(() => new EfSchemaInitializer(context).InitializeAsync());
+        }
+        finally
+        {
+            await admin.Database.ExecuteSqlRawAsync($"DROP SCHEMA \"{schema}\" CASCADE");
+        }
+#pragma warning restore EF1002
+    }
 
     [PostgresFact]
     public async Task Schema_initialization_preserves_existing_data()

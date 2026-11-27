@@ -111,6 +111,8 @@ public sealed class CredentialRepository : ICredentialRepository
     // Authentication detects malformed or forged values without accepting caller-owned
     // mutable buffers. It cannot prove which implementation produced valid ciphertext,
     // nor protect direct DbContext/SQL access by code outside this repository.
+    // A future password-rotation operation must provide a transaction-scoped way
+    // to authenticate new-key ciphertext without replacing the active key early.
     private CredentialRecord ValidateAndCopy(CredentialRecord record) => record with
     {
         ServiceName = ValidateAndCopy(record.ServiceName),

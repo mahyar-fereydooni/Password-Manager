@@ -41,5 +41,12 @@ public sealed class EfSchemaInitializer : ISchemaInitializer
         {
             await _dbContext.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
         }
+
+        // EnsureCreated can return without creating anything when unrelated tables
+        // already exist. Probe every mapped table and column before reporting ready.
+        await _dbContext.VaultConfigs.AsNoTracking().Take(0).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await _dbContext.Credentials.AsNoTracking().Take(0).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await _dbContext.Categories.AsNoTracking().Take(0).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await _dbContext.CredentialCategories.AsNoTracking().Take(0).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 }

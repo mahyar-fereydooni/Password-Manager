@@ -89,11 +89,16 @@ public class ConnectionAndStartupTests
         public Exception? LostError { get; private set; }
         public ConnectionHealth Health { get; private set; }
         public event EventHandler<ConnectionHealthChangedEventArgs>? ConnectionChanged;
-        public Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
+        public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default, Func<CancellationToken, Task>? initialize = null)
         {
+            if (Success && initialize is not null)
+            {
+                try { await initialize(cancellationToken); }
+                catch (Exception ex) { ReportConnectionLost(ex); throw; }
+            }
             Health = Success ? ConnectionHealth.Connected : ConnectionHealth.Disconnected;
             ConnectionChanged?.Invoke(this, new(Health, Success ? null : new Exception("connection failure")));
-            return Task.FromResult(Success);
+            return Success;
         }
         public void ReportConnectionLost(Exception? error = null) { Health = ConnectionHealth.Disconnected; LostError = error; }
     }

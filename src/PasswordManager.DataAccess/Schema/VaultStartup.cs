@@ -17,22 +17,12 @@ public sealed class VaultStartup(IDatabaseConnector connector, ISchemaInitialize
         connector.ConnectionChanged += OnConnectionChanged;
         try
         {
-            if (!await connector.ConnectAsync(cancellationToken).ConfigureAwait(false))
+            if (!await connector.ConnectAsync(cancellationToken, schema.InitializeAsync).ConfigureAwait(false))
                 throw new InvalidOperationException("Could not connect to the vault database.", connectionError);
         }
         finally
         {
             connector.ConnectionChanged -= OnConnectionChanged;
-        }
-
-        try
-        {
-            await schema.InitializeAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            connector.ReportConnectionLost(ex);
-            throw;
         }
     }
 }
