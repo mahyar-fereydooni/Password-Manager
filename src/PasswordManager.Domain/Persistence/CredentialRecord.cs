@@ -6,8 +6,8 @@ namespace PasswordManager.Domain.Persistence;
 /// The persistence-facing representation of a stored credential. Every
 /// sensitive field is an <see cref="EncryptedField"/> — AES-256-GCM
 /// nonce/ciphertext/tag — never a plaintext string, so the repository boundary
-/// can only ever persist authenticated ciphertext ("no plaintext at rest",
-/// Requirement 7.6). The optional <paramref name="ServiceAddress"/> is
+/// accepts typed fields rather than plaintext strings. The repository must verify
+/// their authentication before writing. The optional <paramref name="ServiceAddress"/> is
 /// all-or-none at the storage layer.
 /// </summary>
 /// <param name="Id">

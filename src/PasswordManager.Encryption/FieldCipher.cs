@@ -13,13 +13,9 @@ namespace PasswordManager.Encryption;
 /// partial or altered plaintext.
 /// </summary>
 /// <remarks>
-/// This type is the runtime half of the "no plaintext at rest" boundary: it is
-/// the only path by which a sensitive field becomes an <see cref="EncryptedField"/>,
-/// and it refuses to manufacture one from anything that is not proper
-/// authenticated ciphertext. It validates the 256-bit key length on both
-/// directions and validates the nonce/tag sizes carried by a field before
-/// attempting decryption, so a caller cannot smuggle an ill-formed (e.g.
-/// unauthenticated or hand-built) field past the cipher.
+/// The value type can be constructed by callers, so authentication is required
+/// before trusting its contents. This cipher validates key, nonce and tag sizes
+/// and authenticates the field during decryption.
 /// </remarks>
 public sealed class FieldCipher : IFieldCipher
 {

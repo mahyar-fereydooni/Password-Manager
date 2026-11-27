@@ -1,0 +1,112 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PasswordManager.DataAccess;
+using PasswordManager.DataAccess.Abstractions;
+using PasswordManager.DataAccess.Connectivity;
+using PasswordManager.DataAccess.Schema;
+using PasswordManager.Domain.Configuration;
+using PasswordManager.Domain.Time;
+
+namespace PasswordManager.Tests;
+
+public class ConnectionAndStartupTests
+{
+    [Fact]
+    public async Task Timeouts_are_retried_and_reported_after_exhaustion()
+    {
+        var factory = new TimeoutFactory();
+        var clock = new FakeClock();
+        var connector = new NpgsqlDatabaseConnector(factory, clock, Options.Create(new VaultOptions
+        {
+            ConnectBudgetSeconds = 1, ConnectRetryCount = 2, ConnectRetryIntervalSeconds = 4
+        }));
+        ConnectionHealthChangedEventArgs? notification = null;
+        connector.ConnectionChanged += (_, args) => notification = args;
+
+        Assert.False(await connector.ConnectAsync());
+        Assert.Equal(3, factory.Attempts);
+        Assert.Equal(new[] { TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(4) }, clock.Delays);
+        Assert.Equal(ConnectionHealth.Disconnected, notification?.Health);
+        Assert.IsType<TimeoutException>(notification?.Error);
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_stops_retries()
+    {
+        var factory = new TimeoutFactory();
+        var connector = new NpgsqlDatabaseConnector(factory, new FakeClock(), Options.Create(new VaultOptions()));
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connector.ConnectAsync(cts.Token));
+        Assert.Equal(1, factory.Attempts);
+    }
+
+    [Fact]
+    public async Task Startup_initializes_only_after_connection_and_propagates_failures()
+    {
+        var connector = new FakeConnector { Success = true };
+        var schema = new FakeSchema();
+        await new VaultStartup(connector, schema).InitializeAsync();
+        Assert.True(schema.Called);
+
+        connector.Success = false;
+        schema.Called = false;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new VaultStartup(connector, schema).InitializeAsync());
+        Assert.False(schema.Called);
+
+        connector.Success = true;
+        schema.Error = new InvalidOperationException("schema failure");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new VaultStartup(connector, schema).InitializeAsync());
+        Assert.Same(schema.Error, connector.LostError);
+    }
+
+    private sealed class TimeoutFactory : IDbContextFactory<VaultDbContext>
+    {
+        public int Attempts { get; private set; }
+        public VaultDbContext CreateDbContext() => throw new NotSupportedException();
+        public async Task<VaultDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
+        {
+            Attempts++;
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            throw new InvalidOperationException();
+        }
+    }
+
+    private sealed class FakeClock : IClock
+    {
+        public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+        public List<TimeSpan> Delays { get; } = [];
+        public Task DelayAsync(TimeSpan duration, CancellationToken cancellationToken = default)
+        {
+            Delays.Add(duration);
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeConnector : IDatabaseConnector
+    {
+        public bool Success { get; set; }
+        public Exception? LostError { get; private set; }
+        public ConnectionHealth Health { get; private set; }
+        public event EventHandler<ConnectionHealthChangedEventArgs>? ConnectionChanged;
+        public Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
+        {
+            Health = Success ? ConnectionHealth.Connected : ConnectionHealth.Disconnected;
+            ConnectionChanged?.Invoke(this, new(Health, Success ? null : new Exception("connection failure")));
+            return Task.FromResult(Success);
+        }
+        public void ReportConnectionLost(Exception? error = null) { Health = ConnectionHealth.Disconnected; LostError = error; }
+    }
+
+    private sealed class FakeSchema : ISchemaInitializer
+    {
+        public bool Called { get; set; }
+        public Exception? Error { get; set; }
+        public Task InitializeAsync(CancellationToken cancellationToken = default)
+        {
+            Called = true;
+            if (Error is not null) throw Error;
+            return Task.CompletedTask;
+        }
+    }
+}

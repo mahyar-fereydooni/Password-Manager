@@ -42,6 +42,7 @@ public static class DataAccessServiceCollectionExtensions
 
         // Idempotent schema initialization through EF, run on startup (task 7.1).
         services.AddScoped<ISchemaInitializer, EfSchemaInitializer>();
+        services.AddScoped<VaultStartup>();
 
         // Unit of work over the shared VaultDbContext: wraps multi-statement
         // operations in a single EF Core transaction (task 8.1). Scoped so it

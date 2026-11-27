@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using PasswordManager.DataAccess.Abstractions;
 using PasswordManager.DataAccess.Entities;
 using PasswordManager.Domain.Persistence;
+using PasswordManager.Domain.Encryption;
+using PasswordManager.Encryption.Abstractions;
+using System.Security.Cryptography;
 
 namespace PasswordManager.DataAccess.Repositories;
 
@@ -11,8 +14,8 @@ namespace PasswordManager.DataAccess.Repositories;
 /// tracking — EF generates parameterized SQL, so no value is ever interpolated
 /// into a raw SQL string (Requirement 7.5). Because sensitive fields cross this
 /// boundary only as <c>EncryptedField</c> values mapped to the entity's
-/// <c>_ct</c>/<c>_nonce</c>/<c>_tag</c> columns, a plaintext string can never be
-/// persisted ("no plaintext at rest", Requirement 7.6).
+/// <c>_ct</c>/<c>_nonce</c>/<c>_tag</c> columns, the repository checks their
+/// authentication under the current key before accepting a write.
 /// </summary>
 /// <remarks>
 /// The repository shares the scoped <see cref="VaultDbContext"/> with the unit of
@@ -22,16 +25,21 @@ namespace PasswordManager.DataAccess.Repositories;
 public sealed class CredentialRepository : ICredentialRepository
 {
     private readonly VaultDbContext _dbContext;
+    private readonly IFieldCipher _cipher;
+    private readonly IMasterKeyHolder _keyHolder;
 
-    public CredentialRepository(VaultDbContext dbContext)
+    public CredentialRepository(VaultDbContext dbContext, IFieldCipher cipher, IMasterKeyHolder keyHolder)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _cipher = cipher ?? throw new ArgumentNullException(nameof(cipher));
+        _keyHolder = keyHolder ?? throw new ArgumentNullException(nameof(keyHolder));
     }
 
     /// <inheritdoc />
     public Guid Insert(CredentialRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
+        record = ValidateAndCopy(record);
 
         // Assign the identity client-side (unless the caller already supplied one)
         // so it can be returned immediately: the actual INSERT is deferred to the
@@ -78,6 +86,7 @@ public sealed class CredentialRepository : ICredentialRepository
     public void Update(CredentialRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
+        record = ValidateAndCopy(record);
 
         var entity = _dbContext.Credentials.SingleOrDefault(c => c.Id == record.Id)
             ?? throw new InvalidOperationException($"No credential exists with id '{record.Id}'.");
@@ -97,6 +106,28 @@ public sealed class CredentialRepository : ICredentialRepository
         }
 
         _dbContext.Credentials.Remove(entity);
+    }
+
+    // Authentication detects malformed or forged values without accepting caller-owned
+    // mutable buffers. It cannot prove which implementation produced valid ciphertext,
+    // nor protect direct DbContext/SQL access by code outside this repository.
+    private CredentialRecord ValidateAndCopy(CredentialRecord record) => record with
+    {
+        ServiceName = ValidateAndCopy(record.ServiceName),
+        Username = ValidateAndCopy(record.Username),
+        Password = ValidateAndCopy(record.Password),
+        ServiceAddress = record.ServiceAddress is { } address ? ValidateAndCopy(address) : null
+    };
+
+    private EncryptedField ValidateAndCopy(EncryptedField field)
+    {
+        if (field.Nonce is null || field.Ciphertext is null || field.Tag is null)
+            throw new ArgumentException("Encrypted fields must contain a nonce, ciphertext, and tag.");
+
+        var copy = new EncryptedField((byte[])field.Nonce.Clone(), (byte[])field.Ciphertext.Clone(), (byte[])field.Tag.Clone());
+        var plaintext = _cipher.Decrypt(copy, _keyHolder.UseKey());
+        CryptographicOperations.ZeroMemory(plaintext);
+        return copy;
     }
 
     private static void ApplyEncryptedFields(CredentialEntity entity, CredentialRecord record)

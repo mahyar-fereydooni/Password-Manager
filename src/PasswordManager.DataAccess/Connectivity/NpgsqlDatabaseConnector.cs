@@ -80,10 +80,14 @@ public sealed class NpgsqlDatabaseConnector : IDatabaseConnector
                 lastError = new InvalidOperationException(
                     "The database reported it is not reachable.");
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 // Honor cancellation of the whole connect sequence.
                 throw;
+            }
+            catch (OperationCanceledException ex)
+            {
+                lastError = new TimeoutException("The database connection attempt exceeded its time budget.", ex);
             }
             catch (Exception ex)
             {
@@ -101,7 +105,7 @@ public sealed class NpgsqlDatabaseConnector : IDatabaseConnector
         }
 
         // Every attempt failed: surface the connection error now, not before.
-        SetHealth(ConnectionHealth.Disconnected, lastError);
+        SetHealth(ConnectionHealth.Disconnected, lastError, notifyUnchanged: true);
         return false;
     }
 
@@ -138,13 +142,13 @@ public sealed class NpgsqlDatabaseConnector : IDatabaseConnector
             .ConfigureAwait(false);
     }
 
-    private void SetHealth(ConnectionHealth health, Exception? error)
+    private void SetHealth(ConnectionHealth health, Exception? error, bool notifyUnchanged = false)
     {
         lock (_healthGate)
         {
             // Collapse redundant transitions: a disconnected->disconnected report
             // (e.g. ReportConnectionLost called twice) raises no new signal.
-            if (Health == health)
+            if (Health == health && !notifyUnchanged)
             {
                 return;
             }

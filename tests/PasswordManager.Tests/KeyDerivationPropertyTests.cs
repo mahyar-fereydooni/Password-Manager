@@ -17,13 +17,7 @@ public class KeyDerivationPropertyTests
 {
     private static readonly IKeyDerivationService Service = new KeyDerivationService();
 
-    // Derivation is intentionally expensive (>= 600000 PBKDF2 iterations), so a
-    // smaller case count keeps the determinism property fast while still
-    // exercising many inputs. Salt-strength/distinctness and the iteration
-    // floor run at the default (>= 100) cases.
-    private const int DeriveMaxTest = 25;
-
-    [Property(MaxTest = DeriveMaxTest)]
+    [Property]
     public bool Same_inputs_yield_identical_key(NonNull<string> password)
     {
         // For an arbitrary master password and a freshly generated salt, deriving
@@ -37,7 +31,7 @@ public class KeyDerivationPropertyTests
             && key1.Length == KdfParameters.Default.KeyLengthBytes;
     }
 
-    [Property(MaxTest = DeriveMaxTest)]
+    [Property]
     public bool Different_salt_changes_key(NonNull<string> password)
     {
         byte[] saltA = Service.GenerateSalt(KdfParameters.Default);

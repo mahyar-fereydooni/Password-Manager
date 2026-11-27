@@ -59,7 +59,14 @@ public sealed class EfUnitOfWork : IUnitOfWork
         {
             // On any failure flushing or committing, abort so persisted data is
             // left unchanged, then surface the error to the caller.
-            _transaction.Rollback();
+            try
+            {
+                _transaction.Rollback();
+            }
+            finally
+            {
+                _dbContext.ChangeTracker.Clear();
+            }
             throw;
         }
         finally
@@ -86,6 +93,7 @@ public sealed class EfUnitOfWork : IUnitOfWork
         }
         finally
         {
+            _dbContext.ChangeTracker.Clear();
             DisposeTransaction();
         }
     }
@@ -99,6 +107,10 @@ public sealed class EfUnitOfWork : IUnitOfWork
         }
 
         // Abandon any in-flight transaction without committing.
+        if (_transaction is not null)
+        {
+            _dbContext.ChangeTracker.Clear();
+        }
         DisposeTransaction();
         _disposed = true;
     }

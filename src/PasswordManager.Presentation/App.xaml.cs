@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using PasswordManager.Application.DependencyInjection;
 using PasswordManager.DataAccess.DependencyInjection;
+using PasswordManager.DataAccess.Schema;
 using PasswordManager.Domain.Configuration;
 using PasswordManager.Domain.Time;
 using PasswordManager.Encryption.DependencyInjection;
@@ -61,6 +62,19 @@ public partial class App : System.Windows.Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         await _host.StartAsync();
+
+        try
+        {
+            using var scope = _host.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<VaultStartup>().InitializeAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not initialize the vault database: {ex.GetBaseException().Message}",
+                "Vault startup failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+            return;
+        }
 
         var mainWindow = _host.Services.GetRequiredService<MainWindow>();
         mainWindow.Show();

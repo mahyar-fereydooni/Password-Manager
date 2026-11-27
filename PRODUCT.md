@@ -80,7 +80,7 @@ No UI exists yet. No real customers, testimonials, benchmarks, pricing, or deplo
 
 ## Product Principles
 
-1. **No plaintext at rest, enforced by the type system.** Sensitive fields reach the database only as opaque encrypted value objects. This is a structural invariant, not a coding convention.
+1. **No plaintext at rest at the credential repository boundary.** Sensitive fields are authenticated under the current key before repository writes. The field type alone cannot prove provenance: code with the key can create valid ciphertext, and direct database or EF access bypasses the repository.
 2. **The database is the assumed attack surface.** Defend assuming direct database access: encrypt even display labels, validate KDF parameters on load, never trust stored config blindly.
 3. **The key lives in memory only as long as it must.** Wipe on lock, idle, connection loss, and normal exit; best-effort on catchable crashes; honest about what the runtime cannot guarantee.
 4. **First-party, maintained dependencies only.** Prefer BCL primitives and official packages; accept and document the trade-offs (e.g. PBKDF2 over Argon2) rather than reaching for unmaintained libraries.
