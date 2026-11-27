@@ -67,6 +67,48 @@ public class SessionServiceTests
         Assert.False(fixture.Holder.HasKey);
     }
 
+    [Fact]
+    public void Idle_timeout_resets_on_activity_and_wipes_the_key_at_the_boundary()
+    {
+        using var fixture = new Fixture();
+        Assert.True(fixture.Setup.Setup(Password, Password).Success);
+        var key = fixture.Holder.UseKey();
+        fixture.Clock.UtcNow += TimeSpan.FromSeconds(299);
+        fixture.Session.CheckIdleTimeout();
+        Assert.Equal(VaultState.Unlocked, fixture.Session.State);
+        fixture.Session.NotifyActivity();
+        fixture.Clock.UtcNow += TimeSpan.FromSeconds(299);
+        fixture.Session.CheckIdleTimeout();
+        Assert.Equal(VaultState.Unlocked, fixture.Session.State);
+        fixture.Clock.UtcNow += TimeSpan.FromSeconds(1);
+        fixture.Session.CheckIdleTimeout();
+        Assert.Equal(VaultState.Locked, fixture.Session.State);
+        Assert.All(key, b => Assert.Equal(0, b));
+    }
+
+    [Fact]
+    public void Connection_loss_wipes_key_and_reconnection_requires_unlock()
+    {
+        using var fixture = new Fixture();
+        fixture.Connector.ReportConnectionLost();
+        Assert.Equal(VaultState.Disconnected, fixture.Session.State);
+        fixture.Connector.Reconnect();
+        Assert.Equal(VaultState.NeedsSetup, fixture.Session.State);
+        Assert.True(fixture.Setup.Setup(Password, Password).Success);
+        var key = fixture.Holder.UseKey();
+        fixture.Connector.ReportConnectionLost();
+        Assert.Equal(VaultState.Disconnected, fixture.Session.State);
+        Assert.All(key, b => Assert.Equal(0, b));
+        fixture.Connector.Reconnect();
+        Assert.Equal(VaultState.Locked, fixture.Session.State);
+        for (var i = 0; i < 5; i++) fixture.Session.Unlock("wrong");
+        Assert.Equal(VaultState.LockedOut, fixture.Session.State);
+        fixture.Connector.ReportConnectionLost();
+        Assert.Equal(VaultState.Disconnected, fixture.Session.State);
+        fixture.Connector.Reconnect();
+        Assert.Equal(VaultState.LockedOut, fixture.Session.State);
+    }
+
     private sealed class Fixture : IDisposable
     {
         public readonly Store Store = new();
@@ -104,9 +146,18 @@ public class SessionServiceTests
     }
     private sealed class FakeConnector : IDatabaseConnector
     {
-        public ConnectionHealth Health => ConnectionHealth.Connected;
-        public event EventHandler<ConnectionHealthChangedEventArgs>? ConnectionChanged { add { } remove { } }
+        public ConnectionHealth Health { get; private set; } = ConnectionHealth.Connected;
+        public event EventHandler<ConnectionHealthChangedEventArgs>? ConnectionChanged;
         public Task<bool> ConnectAsync(CancellationToken cancellationToken = default, Func<CancellationToken, Task>? initialize = null) => Task.FromResult(true);
-        public void ReportConnectionLost(Exception? error = null) { }
+        public void ReportConnectionLost(Exception? error = null)
+        {
+            Health = ConnectionHealth.Disconnected;
+            ConnectionChanged?.Invoke(this, new(Health, error));
+        }
+        public void Reconnect()
+        {
+            Health = ConnectionHealth.Connected;
+            ConnectionChanged?.Invoke(this, new(Health));
+        }
     }
 }

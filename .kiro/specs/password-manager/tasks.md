@@ -283,12 +283,12 @@ _Goal: create/delete categories (case-insensitive uniqueness), assign, filter, a
 
 _Goal: idle auto-lock, key wipe on close and best-effort on catchable crash paths, and connection-loss handling from any state. Depends on Milestones 3 (session) and 2 (connector)._
 
-- [ ] 18. Implement idle auto-lock
-  - [~] 18.1 Implement `IdleTimeoutMonitor` with injectable clock
+- [x] 18. Implement idle auto-lock
+  - [x] 18.1 Implement `IdleTimeoutMonitor` with injectable clock
     - Track last-activity timestamp fed by `ISessionService.NotifyActivity`; on reaching the configurable timeout (default 300s) invoke `Lock()`; clock injected for determinism
     - _Requirements: 3.4; Design: Idle auto-lock_
 
-  - [~] 18.2 Wire application-wide input activity source
+  - [x] 18.2 Wire application-wide input activity source
     - Main window subscribes to WPF tunneling events `PreviewKeyDown`, `PreviewMouseMove`, `PreviewMouseDown`, `PreviewMouseWheel` (or `InputManager.Current.PreProcessInput`); each calls `NotifyActivity`
     - _Requirements: 3.4; Design: Idle auto-lock_
 
@@ -297,12 +297,12 @@ _Goal: idle auto-lock, key wipe on close and best-effort on catchable crash path
     - **Property 12** — for any interleaving of activity and idle advances under a controlled clock, locks exactly when elapsed idle time since last activity reaches the configured timeout
     - **Validates: Requirements 3.4**
 
-- [ ] 19. Implement key-wipe lifecycle and connection-loss handling
-  - [~] 19.1 Register key-wipe on close and catchable crash paths
+- [x] 19. Implement key-wipe lifecycle and connection-loss handling
+  - [x] 19.1 Register key-wipe on close and catchable crash paths
     - Wipe deterministically on normal close (`Application.Exit`); register best-effort handlers on `AppDomain.CurrentDomain.ProcessExit`, `DispatcherUnhandledException`, and `AppDomain.UnhandledException`, each calling `MasterKeyHolder.Wipe()`
     - _Requirements: 3.5, 3.6, 3.7; Design: Key wipe on termination_
 
-  - [~] 19.2 Implement connection-loss transition from any state
+  - [x] 19.2 Implement connection-loss transition from any state
     - On a lost connection, surface a connection-lost error and transition to `Disconnected` regardless of prior state; if `Unlocked`, wipe the master key first; re-establishing returns to `Locked`/`NeedsSetup`
     - _Requirements: 9.4; Design: Transition rules, Database Connectivity and Retry_
 

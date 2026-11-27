@@ -23,6 +23,9 @@ public static class DataAccessServiceCollectionExtensions
         {
             var vaultOptions = sp.GetRequiredService<IOptions<VaultOptions>>().Value;
             options.UseNpgsql(vaultOptions.ConnectionString);
+            options.AddInterceptors(
+                new ConnectionLossInterceptor(() => sp.GetRequiredService<IDatabaseConnector>()),
+                new ConnectionOpenFailureInterceptor(() => sp.GetRequiredService<IDatabaseConnector>()));
         });
 
         // Idempotent schema initialization through EF, run on startup (task 7.1).

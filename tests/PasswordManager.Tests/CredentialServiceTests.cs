@@ -138,5 +138,6 @@ public class CredentialServiceTests
         public UnlockResult Unlock(ReadOnlySpan<char> password) => throw new NotSupportedException();
         public void Lock() => State = VaultState.Locked;
         public void NotifyActivity() { }
+        public void CheckIdleTimeout() { }
     }
 }

@@ -9,4 +9,5 @@ public interface ISessionService
     UnlockResult Unlock(ReadOnlySpan<char> masterPassword);
     void Lock();
     void NotifyActivity();
+    void CheckIdleTimeout();
 }

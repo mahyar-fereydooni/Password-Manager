@@ -18,6 +18,7 @@ public sealed class SessionService : ISessionService, IDisposable
     private readonly IDatabaseConnector connector;
     private readonly IClock clock;
     private readonly VaultOptions options;
+    private readonly IdleTimeoutMonitor idleMonitor;
     public SessionService(IVaultConfigRepository repository, IUnitOfWork unitOfWork,
         IKeyDerivationService kdf, IFieldCipher cipher, IMasterKeyHolder holder,
         IDatabaseConnector connector, IClock clock, IOptions<VaultOptions> options)
@@ -25,6 +26,7 @@ public sealed class SessionService : ISessionService, IDisposable
         this.repository = repository; this.unitOfWork = unitOfWork; this.kdf = kdf;
         this.cipher = cipher; this.holder = holder; this.connector = connector;
         this.clock = clock; this.options = options.Value;
+        idleMonitor = new IdleTimeoutMonitor(clock, this.options.IdleTimeout, Lock);
         connector.ConnectionChanged += ConnectionChanged;
         if (connector.Health == ConnectionHealth.Connected) RefreshConnection();
     }
@@ -82,7 +84,13 @@ public sealed class SessionService : ISessionService, IDisposable
         holder.Wipe();
         if (State == VaultState.Unlocked) SetState(VaultState.Locked);
     }
-    public void NotifyActivity() { } // Idle monitoring is added in milestone 6.
+    public void NotifyActivity()
+    {
+        if (State != VaultState.Unlocked) return;
+        idleMonitor.Check();
+        if (State == VaultState.Unlocked) idleMonitor.NotifyActivity();
+    }
+    public void CheckIdleTimeout() { if (State == VaultState.Unlocked) idleMonitor.Check(); }
     internal void AcceptSetupKey(byte[] key)
     {
         try { holder.SetKey(key); }
@@ -96,6 +104,6 @@ public sealed class SessionService : ISessionService, IDisposable
         catch { unitOfWork.Rollback(); throw; }
     }
     private void ConnectionChanged(object? sender, ConnectionHealthChangedEventArgs e) => RefreshConnection();
-    private void SetState(VaultState state) { if (State != state) { State = state; StateChanged?.Invoke(this, state); } }
+    private void SetState(VaultState state) { if (State != state) { State = state; if (state == VaultState.Unlocked) idleMonitor.NotifyActivity(); StateChanged?.Invoke(this, state); } }
     public void Dispose() { connector.ConnectionChanged -= ConnectionChanged; holder.Wipe(); }
 }

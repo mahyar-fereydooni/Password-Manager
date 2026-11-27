@@ -1,23 +1,23 @@
-﻿using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using System.Windows.Threading;
+using PasswordManager.Application.Abstractions;
 
 namespace PasswordManager.Presentation;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly DispatcherTimer idleTimer;
+
+    public MainWindow(ISessionService session)
     {
         InitializeComponent();
+        PreviewKeyDown += (_, _) => session.NotifyActivity();
+        PreviewMouseMove += (_, _) => session.NotifyActivity();
+        PreviewMouseDown += (_, _) => session.NotifyActivity();
+        PreviewMouseWheel += (_, _) => session.NotifyActivity();
+        idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        idleTimer.Tick += (_, _) => session.CheckIdleTimeout();
+        idleTimer.Start();
+        Closed += (_, _) => idleTimer.Stop();
     }
 }
