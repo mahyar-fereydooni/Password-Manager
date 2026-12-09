@@ -8,11 +8,40 @@ using PasswordManager.DataAccess.DependencyInjection;
 using PasswordManager.DataAccess.Schema;
 using PasswordManager.Domain.Configuration;
 using PasswordManager.Domain.Time;
+using Npgsql;
 
 namespace PasswordManager.Tests;
 
 public class ConnectionAndStartupTests
 {
+    [PostgresFact]
+    public async Task Startup_creates_a_missing_database_and_initializes_its_schema()
+    {
+        var adminConnection = Environment.GetEnvironmentVariable("PASSWORD_MANAGER_TEST_DATABASE")!;
+        var name = "pm_startup_" + Guid.NewGuid().ToString("N");
+        var connection = new NpgsqlConnectionStringBuilder(adminConnection) { Database = name }.ConnectionString;
+        try
+        {
+            var services = new ServiceCollection();
+            services.Configure<VaultOptions>(options => { options.ConnectionString = connection; options.ConnectRetryCount = 0; });
+            services.AddSingleton<IClock, SystemClock>();
+            services.AddDataAccess();
+            using var provider = services.BuildServiceProvider();
+            using var scope = provider.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<VaultStartup>().InitializeAsync();
+            Assert.True(await scope.ServiceProvider.GetRequiredService<VaultDbContext>().Database.CanConnectAsync());
+            Assert.Empty(await scope.ServiceProvider.GetRequiredService<VaultDbContext>().VaultConfigs.ToListAsync());
+            await scope.ServiceProvider.GetRequiredService<VaultStartup>().InitializeAsync();
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await using var admin = new NpgsqlConnection(adminConnection);
+            await admin.OpenAsync();
+            await using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", admin);
+            await command.ExecuteNonQueryAsync();
+        }
+    }
     [Fact]
     public void Data_access_uses_the_same_ef_configuration_for_scoped_and_health_check_contexts()
     {

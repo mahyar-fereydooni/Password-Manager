@@ -10,8 +10,11 @@ public sealed class ConnectionLossInterceptor(Func<IDatabaseConnector> connector
 {
     private void Report(Exception error)
     {
-        // Server-side SQL errors do not imply that the connection was lost.
-        if (error is NpgsqlException and not PostgresException || error is System.IO.IOException)
+        // Ordinary SQL errors leave the session usable. Connection exceptions and
+        // server shutdowns, including pg_terminate_backend, invalidate it.
+        if (error is NpgsqlException and not PostgresException || error is System.IO.IOException ||
+            error is PostgresException postgres && (postgres.SqlState.StartsWith("08", StringComparison.Ordinal) ||
+                postgres.SqlState is "57P01" or "57P02" or "57P03"))
             connector().ReportConnectionLost(error);
     }
 

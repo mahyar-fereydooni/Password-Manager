@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using PasswordManager.DataAccess.Abstractions;
 using PasswordManager.Domain.Configuration;
 using PasswordManager.Domain.Time;
@@ -8,8 +9,7 @@ namespace PasswordManager.DataAccess.Connectivity;
 
 /// <summary>
 /// <see cref="IDatabaseConnector"/> over EF Core and the official Npgsql
-/// provider. Health checks go through EF (<c>Database.CanConnect()</c> /
-/// <c>Database.OpenConnection()</c>) against a short-lived context obtained from
+/// provider. Health checks open a connection through EF against a short-lived context obtained from
 /// the pooled <see cref="IDbContextFactory{TContext}"/>, so probing connectivity
 /// never disturbs the scoped context the repositories and unit of work share.
 /// </summary>
@@ -77,6 +77,11 @@ public sealed class EfDatabaseConnector : IDatabaseConnector
                 lastError = new InvalidOperationException(
                     "The database reported it is not reachable.");
             }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidCatalogName && initialize is not null)
+            {
+                // The server is reachable. Let EF create the missing database and schema.
+                connected = true;
+            }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 // Honor cancellation of the whole connect sequence.
@@ -132,7 +137,7 @@ public sealed class EfDatabaseConnector : IDatabaseConnector
 
     /// <summary>
     /// Performs a single health-checked connection attempt bounded by the
-    /// connect budget, via EF (<c>CanConnect</c>). Returns whether the database
+    /// connect budget, via EF. Returns whether the database
     /// is reachable; throws on a connection-level failure.
     /// </summary>
     private async Task<bool> TryConnectOnceAsync(CancellationToken cancellationToken)
@@ -150,11 +155,10 @@ public sealed class EfDatabaseConnector : IDatabaseConnector
             .CreateDbContextAsync(budgetCts.Token)
             .ConfigureAwait(false);
 
-        // Health-check through EF. CanConnectAsync returns false (rather than
-        // throwing) when the database is simply unreachable.
-        return await context.Database
-            .CanConnectAsync(budgetCts.Token)
-            .ConfigureAwait(false);
+        // Open explicitly so PostgreSQL's missing-database error is available
+        // to the startup path instead of being suppressed by CanConnectAsync.
+        await context.Database.OpenConnectionAsync(budgetCts.Token).ConfigureAwait(false);
+        return true;
     }
 
     private void SetHealth(ConnectionHealth health, Exception? error, bool notifyUnchanged = false)

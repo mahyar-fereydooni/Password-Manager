@@ -19,6 +19,9 @@ public sealed class SessionService : ISessionService, IDisposable
     private readonly IClock clock;
     private readonly VaultOptions options;
     private readonly IdleTimeoutMonitor idleMonitor;
+    private DateTimeOffset? lockoutUntil;
+    public TimeSpan LockoutRemaining => lockoutUntil is { } until && until > clock.UtcNow
+        ? until - clock.UtcNow : TimeSpan.Zero;
     public SessionService(IVaultConfigRepository repository, IUnitOfWork unitOfWork,
         IKeyDerivationService kdf, IFieldCipher cipher, IMasterKeyHolder holder,
         IDatabaseConnector connector, IClock clock, IOptions<VaultOptions> options)
@@ -37,6 +40,7 @@ public sealed class SessionService : ISessionService, IDisposable
         holder.Wipe();
         if (connector.Health != ConnectionHealth.Connected) { SetState(VaultState.Disconnected); return; }
         var config = repository.Get();
+        lockoutUntil = config?.LockoutUntil;
         SetState(config is null ? VaultState.NeedsSetup :
             config.LockoutUntil > clock.UtcNow ? VaultState.LockedOut : VaultState.Locked);
     }
@@ -44,11 +48,13 @@ public sealed class SessionService : ISessionService, IDisposable
     {
         if (State is not (VaultState.Locked or VaultState.LockedOut)) return new(false, "The vault is not locked.");
         var config = repository.Get() ?? throw new InvalidOperationException("Vault configuration is missing.");
+        lockoutUntil = config.LockoutUntil;
         if (config.LockoutUntil is { } until)
         {
             if (clock.UtcNow < until) { SetState(VaultState.LockedOut); return new(false, "The vault is locked out."); }
             config = config with { FailedAttempts = 0, LockoutUntil = null };
             Save(config);
+            lockoutUntil = null;
             SetState(VaultState.Locked);
         }
         if (masterPassword.IsEmpty || masterPassword.Length > 128)
@@ -69,6 +75,7 @@ public sealed class SessionService : ISessionService, IDisposable
                 int failures = checked(config.FailedAttempts + 1);
                 var lockout = failures >= 5 ? clock.UtcNow + options.LockoutDuration : (DateTimeOffset?)null;
                 Save(config with { FailedAttempts = failures, LockoutUntil = lockout });
+                lockoutUntil = lockout;
                 if (lockout is not null) SetState(VaultState.LockedOut);
                 return new(false, "Incorrect master password.");
             }

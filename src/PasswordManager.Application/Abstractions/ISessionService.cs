@@ -4,6 +4,7 @@ public sealed record UnlockResult(bool Success, string? Error = null);
 public interface ISessionService
 {
     VaultState State { get; }
+    TimeSpan LockoutRemaining => TimeSpan.Zero;
     event EventHandler<VaultState>? StateChanged;
     void RefreshConnection();
     UnlockResult Unlock(ReadOnlySpan<char> masterPassword);

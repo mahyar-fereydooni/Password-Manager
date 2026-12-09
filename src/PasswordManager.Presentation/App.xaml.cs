@@ -1,4 +1,4 @@
-﻿using System.IO;
+﻿using PasswordManager.Presentation.ViewModels;
 using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,8 +18,7 @@ namespace PasswordManager.Presentation;
 
 /// <summary>
 /// Interaction logic for App.xaml. Hosts the generic-host DI container that
-/// composes every layer. In Milestone 0 the layer registrations are stubs;
-/// later milestones fill in the real service/repository/connector bindings.
+/// composes every layer in one vault session scope.
 /// </summary>
 public partial class App : System.Windows.Application
 {
@@ -67,6 +66,15 @@ public partial class App : System.Windows.Application
         services.AddApplicationServices();
 
         // The window and the services it uses share a single session scope.
+        services.AddSingleton<IUiDispatcher>(_ => new UiDispatcher(Current.Dispatcher));
+        services.AddSingleton<IClipboardService, ClipboardService>();
+        services.AddScoped<IConfirmationService, ConfirmationService>();
+        services.AddScoped<OperationRunner>();
+        services.AddScoped<UnlockViewModel>();
+        services.AddScoped<VaultViewModel>();
+        services.AddScoped<ChangeMasterPasswordViewModel>();
+        services.AddScoped<Func<Task>>(sp => () => sp.GetRequiredService<VaultStartup>().InitializeAsync());
+        services.AddScoped<MainViewModel>();
         services.AddScoped<MainWindow>();
     }
 
@@ -74,25 +82,11 @@ public partial class App : System.Windows.Application
     {
         await _host.StartAsync();
 
-        try
-        {
-            using var scope = _host.Services.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<VaultStartup>().InitializeAsync();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Could not initialize the vault database: {ex.GetBaseException().Message}",
-                "Vault startup failed", MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown();
-            return;
-        }
-
         _sessionScope = _host.Services.CreateScope();
-        var session = _sessionScope.ServiceProvider.GetRequiredService<ISessionService>();
-        var connector = _host.Services.GetRequiredService<IDatabaseConnector>();
-        connector.ConnectionChanged += OnConnectionChanged;
         var mainWindow = _sessionScope.ServiceProvider.GetRequiredService<MainWindow>();
+        MainWindow = mainWindow;
         mainWindow.Show();
+        await _sessionScope.ServiceProvider.GetRequiredService<MainViewModel>().ReconnectCommand.ExecuteAsync(null);
 
         base.OnStartup(e);
     }
@@ -101,17 +95,9 @@ public partial class App : System.Windows.Application
     private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e) => _keyHolder.Wipe();
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e) => _keyHolder.Wipe();
 
-    private void OnConnectionChanged(object? sender, ConnectionHealthChangedEventArgs e)
-    {
-        if (e.Health != ConnectionHealth.Disconnected) return;
-        Dispatcher.BeginInvoke(() => MessageBox.Show("The database connection was lost. The vault is locked.",
-            "Connection lost", MessageBoxButton.OK, MessageBoxImage.Error));
-    }
-
     protected override async void OnExit(ExitEventArgs e)
     {
         _keyHolder.Wipe();
-        _host.Services.GetRequiredService<IDatabaseConnector>().ConnectionChanged -= OnConnectionChanged;
         AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
         AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
         DispatcherUnhandledException -= OnDispatcherUnhandledException;

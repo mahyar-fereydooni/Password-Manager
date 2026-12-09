@@ -46,11 +46,13 @@ public class SessionServiceTests
             Assert.Equal(i, fixture.Store.Config!.FailedAttempts);
         }
         Assert.Equal(VaultState.LockedOut, fixture.Session.State);
+        Assert.Equal(TimeSpan.FromSeconds(30), fixture.Session.LockoutRemaining);
         fixture.Session.Dispose();
         using var restarted = fixture.NewSession();
         Assert.Equal(VaultState.LockedOut, restarted.State);
         Assert.False(restarted.Unlock(Password).Success);
         fixture.Clock.UtcNow += TimeSpan.FromSeconds(30);
+        Assert.Equal(TimeSpan.Zero, restarted.LockoutRemaining);
         Assert.True(restarted.Unlock(Password).Success);
         Assert.Equal(0, fixture.Store.Config!.FailedAttempts);
         Assert.Null(fixture.Store.Config.LockoutUntil);

@@ -353,39 +353,40 @@ _Goal: change the master password with current-password re-verification, atomic 
 
 _Goal: WPF Views + ViewModels bound to the services, clearing decrypted data when leaving Unlocked, plus integration and smoke/timing tests. Depends on all prior milestones._
 
-- [ ] 23. Implement ViewModels
-  - [~] 23.1 Implement `UnlockViewModel`
+- [x] 23. Implement ViewModels
+  - [x] 23.1 Implement `UnlockViewModel`
     - Setup-vs-unlock prompt, validation messages, lockout countdown; bound to `IMasterPasswordService.Setup` and `ISessionService.Unlock`; capture passwords via `PasswordBox` as `char[]`/`ReadOnlySpan<char>` cleared promptly
     - _Requirements: 1.1, 1.4, 1.6, 1.7, 2.1, 2.3, 2.6, 2.7; Design: Presentation Layer (MVVM)_
 
-  - [~] 23.2 Implement `VaultViewModel`
+  - [x] 23.2 Implement `VaultViewModel`
     - Credential list (service names until selected), category filter, add/edit/delete commands, delete-confirmation dialog; subscribe to `StateChanged` and clear all decrypted data when state leaves `Unlocked`
     - _Requirements: 2.2, 5.1, 5.2, 5.6, 5.7, 6.5, 3.3; Design: Presentation Layer (MVVM)_
 
-  - [~] 23.3 Implement `CredentialEditViewModel` and `ChangeMasterPasswordViewModel`
+  - [x] 23.3 Implement `CredentialEditViewModel` and `ChangeMasterPasswordViewModel`
     - Field-level validation feedback for credential add/edit; current/new/confirm inputs and re-encryption progress indication for the change flow
     - _Requirements: 4.1–4.5, 5.4, 5.5, 8.1, 8.2, 8.3; Design: Presentation Layer (MVVM)_
 
-- [ ] 24. Implement Views and app startup wiring
-  - [~] 24.1 Author XAML Views and finalize DI wiring
+- [x] 24. Implement Views and app startup wiring
+  - [x] 24.1 Author XAML Views and finalize DI wiring
     - Create Views (Unlock, Vault, Credential edit, Change master password) with binding only, no logic; complete DI registration of all real service/repository/connector implementations; run schema init and startup connect on launch
     - _Requirements: 1.1, 2.1, 9.1, 9.2; Design: Architecture, Layer Responsibilities_
 
-- [ ] 25. Integration and timing tests
-  - [ ] 25.1 Write connectivity and connection-loss integration tests
+- [x] 25. Integration and timing tests
+  - [x] 25.1 Write connectivity and connection-loss integration tests
     - Against a disposable PostgreSQL instance: connect within 10s and reach ready-to-unlock (Reqs 9.1, 9.2); connection failure surfaces error and stays locked (Req 9.3); connection loss transitions to `Disconnected` from any prior connected state and wipes the key if unlocked (Req 9.4)
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
-  - [ ] 25.2 Write end-to-end persistence integration test
+  - [x] 25.2 Write end-to-end persistence integration test
     - Setup → add credential → lock → unlock → read back, confirming persistence and encryption at rest
     - _Requirements: 4.6, 5.2, 7.5_
 
-  - [ ] 25.3 Write smoke/timing tests for hardware-dependent budgets
+  - [x] 25.3 Write smoke/timing tests for hardware-dependent budgets
     - Setup ≤ 5s (Req 1.7); candidate-key derivation ≤ 2s (Req 2.4); category association write ≤ 2s (Req 6.4); tune PBKDF2 iterations if needed, never below 600000
     - _Requirements: 1.7, 2.4, 6.4_
 
-- [~] 26. Final checkpoint — full application
+- [x] 26. Final checkpoint — full application
   - Ensure all tests pass, ask the user if questions arise.
+  - Verified 2026-12-09: 78 tests passed, 0 failed, 0 skipped against disposable PostgreSQL 17 (63 service/integration tests and 15 Windows presentation tests). WPF captures checked at 1080×780 and 820×620 with no binding errors. Setup 538 ms, candidate derivation 242 ms, category assignment 54 ms, startup/schema 1781 ms on this machine. Actual backend termination now disconnects every connected state and wipes the unlocked key. See `docs/testing.md` for reproduction.
 
 ## Notes
 

@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T18:15:07.516405+00:00",
+  "title": "Design System: Password Manager",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Deep teal"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Blue-black ink"
+      },
+      "secondary-text": {
+        "role": "neutral",
+        "displayName": "Slate text"
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Cool canvas"
+      },
+      "header": {
+        "role": "neutral",
+        "displayName": "Blue-gray header"
+      },
+      "field-border": {
+        "role": "neutral",
+        "displayName": "Slate border"
+      },
+      "list-border": {
+        "role": "neutral",
+        "displayName": "Pale border"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White surface"
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Deep red"
+      }
+    },
+    "typographyMeta": {
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Form and work-area headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Application title and shared subheading style."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Desktop controls, labels and explanatory text."
+      },
+      "helper": {
+        "displayName": "Helper",
+        "purpose": "Subordinate field guidance."
+      }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "HTML illustration of the WPF primary style; actual hover, focus and pressed visuals are supplied by Windows.",
+      "html": "<button class=\"ds-primary\">Save credential</button>",
+      "css": ".ds-primary { background:#185B6A;color:#fff;border:1px solid #185B6A;padding:8px 14px;min-height:36px;font:14px \"Segoe UI\",sans-serif;cursor:pointer; } .ds-primary:hover { outline:1px solid Highlight; } .ds-primary:focus-visible { outline:2px solid Highlight;outline-offset:2px; } .ds-primary:active { outline:2px solid Highlight; }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "description": "Native secondary action; this HTML illustration uses browser system colors and is not a WPF control template.",
+      "html": "<button class=\"ds-secondary\">Cancel</button>",
+      "css": ".ds-secondary { background:ButtonFace;color:ButtonText;border:1px solid ButtonBorder;padding:8px 14px;min-height:36px;font:14px \"Segoe UI\",sans-serif;cursor:pointer; } .ds-secondary:hover { outline:1px solid Highlight; } .ds-secondary:focus-visible { outline:2px solid Highlight;outline-offset:2px; } .ds-secondary:active { outline:2px solid Highlight; }"
+    },
+    {
+      "name": "Labeled text field",
+      "kind": "input",
+      "refersTo": "text-input",
+      "description": "HTML illustration of label spacing and field styling; runtime focus and disabled treatment remain native WPF.",
+      "html": "<label class=\"ds-label\" for=\"ds-service\">Service name</label><input class=\"ds-input\" id=\"ds-service\" type=\"text\" />",
+      "css": ".ds-label { display:block;padding:8px 0 5px;font:14px \"Segoe UI\",sans-serif; } .ds-input { background:Field;color:FieldText;border:1px solid #7A8D97;padding:7px 9px;min-height:20px;font:14px \"Segoe UI\",sans-serif; } .ds-input:hover { outline:1px solid Highlight; } .ds-input:focus-visible { outline:2px solid Highlight;outline-offset:1px; }"
+    },
+    {
+      "name": "Credential row",
+      "kind": "custom",
+      "refersTo": "credential-row",
+      "description": "Service-name row with native selection; illustrative content is synthetic.",
+      "html": "<button class=\"ds-row\">Example service</button>",
+      "css": ".ds-row { display:block;width:100%;text-align:left;padding:12px 10px;border:0;background:Field;color:FieldText;font:14px \"Segoe UI\",sans-serif; } .ds-row:hover { outline:1px solid Highlight; } .ds-row:focus-visible { background:Highlight;color:HighlightText;outline:2px solid Highlight; } .ds-row:active { background:Highlight;color:HighlightText; }"
+    },
+    {
+      "name": "Password-change panel",
+      "kind": "custom",
+      "description": "Flat bordered panel translated to HTML solely for the design panel.",
+      "html": "<section class=\"ds-panel\"><h2>Change master password</h2><p>Your credentials will be encrypted again with the new password.</p></section>",
+      "css": ".ds-panel { max-width:480px;padding:28px;background:#fff;color:#1B2D37;border:1px solid #7A8D97;font:14px \"Segoe UI\",sans-serif; } .ds-panel h2 { margin:0 0 12px;font-size:26px;font-weight:600; } .ds-panel p { color:#4C606B; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A clear desktop workspace",
+    "overview": "Password Manager is a native Windows WPF application for brief, focused credential tasks. The visual system uses cool light surfaces, restrained teal primary actions, and familiar desktop controls. It favors readable fields and explicit state changes over decorative imagery.\n\nUse Segoe UI, native keyboard and focus behavior, and flat separation through spacing, surface tone, and borders. The system is intended for a windowed desktop in ordinary room light; it is not a web or mobile interface.",
+    "keyCharacteristics": [
+      "Native Windows controls and keyboard conventions.",
+      "Cool light surfaces with teal primary actions.",
+      "Compact lists beside spacious, readable forms.",
+      "Explicit validation, busy, empty, and locked states."
+    ],
+    "rules": [
+      {
+        "name": "The Action Accent Rule",
+        "body": "Use teal for the primary action, not decorative emphasis.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do use the shared WPF resource styles for headings, fields, and primary actions.",
+      "Do keep labels visible above fields and preserve keyboard access and native focus indicators.",
+      "Do use scrollable work areas when content exceeds the supported window size.",
+      "Do clear sensitive presentation content when the vault leaves the unlocked state."
+    ],
+    "donts": [
+      "Don't substitute web or mobile navigation patterns for desktop conventions.",
+      "Don't show credential names or details on the locked or disconnected screen.",
+      "Don't introduce decorative imagery, shadows, or a second accent as though they were part of the established system."
+    ]
+  }
+}
