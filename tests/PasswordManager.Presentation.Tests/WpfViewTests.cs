@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -7,7 +8,10 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using PasswordManager.Application.Abstractions;
 using PasswordManager.Presentation.Controls;
+using PasswordManager.Presentation.Configuration;
 using PasswordManager.Presentation.ViewModels;
+using PasswordManager.Presentation.Views;
+using Npgsql;
 using static PasswordManager.Presentation.Tests.ViewModelTests;
 
 namespace PasswordManager.Presentation.Tests;
@@ -29,7 +33,14 @@ public class WpfViewTests
     private static void VerifyViews()
     {
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-        var app = new App(); app.InitializeComponent();
+        var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        foreach (var theme in new[] { "DarkTheme", "Controls" })
+        {
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/PasswordManager.Presentation;component/Themes/{theme}.xaml")
+            });
+        }
         using var fixture = new Fixture();
         fixture.Session.State = VaultState.NeedsSetup;
         var master = new FakeMaster();
@@ -97,6 +108,7 @@ public class WpfViewTests
             Assert.Equal("", currentBox.Password); Assert.Equal("", credentialBox.Password);
             Assert.False(change.IsOpen); Assert.Empty(fixture.Vm.Credentials);
             Capture(window, "disconnected", 820, 620);
+            VerifyDatabaseSetup(window);
             listener.Flush(); Assert.Equal("", bindingErrors.ToString());
         }
         finally
@@ -105,6 +117,60 @@ public class WpfViewTests
             window.Close(); app.Shutdown();
         }
     }
+
+    private static void VerifyDatabaseSetup(Window owner)
+    {
+        var target = $"Password Manager/Setup Test/{Guid.NewGuid():N}";
+        var credential = new VaultConnectionCredential(target);
+        var setup = new DatabaseSetupWindow(credential, null, null) { Owner = owner };
+        setup.Show();
+        try
+        {
+            Capture(setup, "database-setup", 520, 650);
+            setup.PortField.Text = "70000";
+            setup.ContinueButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Contains("65535", setup.ErrorMessage.Text);
+            Assert.Null(credential.Read());
+        }
+        finally
+        {
+            setup.Close();
+        }
+
+        var testConnection = Environment.GetEnvironmentVariable("PASSWORD_MANAGER_TEST_DATABASE");
+        if (string.IsNullOrEmpty(testConnection))
+            return;
+
+        var settings = new NpgsqlConnectionStringBuilder(testConnection);
+        if (string.IsNullOrEmpty(settings.Password))
+            return;
+
+        setup = new DatabaseSetupWindow(credential, testConnection, null) { Owner = owner };
+        Dispatcher.CurrentDispatcher.BeginInvoke(() =>
+        {
+            setup.PasswordField.Password = settings.Password;
+            setup.ContinueButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }, DispatcherPriority.ApplicationIdle);
+
+        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        timeout.Tick += (_, _) => setup.Close();
+        timeout.Start();
+        try
+        {
+            Assert.True(setup.ShowDialog() == true, setup.ErrorMessage.Text);
+            Assert.True(credential.Read() == setup.ConnectionString, "The wizard did not persist its tested connection.");
+            Assert.Empty(setup.PasswordField.Password);
+        }
+        finally
+        {
+            timeout.Stop();
+            CredDelete(target, 1, 0);
+        }
+    }
+
+    [DllImport("advapi32.dll", EntryPoint = "CredDeleteW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CredDelete(string target, uint type, uint flags);
     private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
     private static void PumpUntil(Func<bool> done)
     {
@@ -125,7 +191,7 @@ public class WpfViewTests
     {
         window.Width = width; window.Height = height; window.UpdateLayout(); Pump();
         var content = (FrameworkElement)window.Content;
-        Assert.True(content.ActualWidth > 700); Assert.True(content.ActualHeight > 500);
+        Assert.True(content.ActualWidth >= width - 35); Assert.True(content.ActualHeight >= height - 60);
         var target = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         target.Render(content);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(target));

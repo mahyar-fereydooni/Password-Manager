@@ -1,0 +1,66 @@
+<Window x:Class="PasswordManager.Presentation.Views.DatabaseSetupWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Password Manager Database Setup"
+        Icon="pack://application:,,,/PasswordManager.Presentation;component/Assets/app-icon.ico"
+        Width="520" Height="650" MinWidth="380" MinHeight="360"
+        WindowStartupLocation="CenterScreen" Style="{StaticResource {x:Type Window}}"
+        Loaded="FocusHost">
+    <Grid Background="{DynamicResource Canvas}" KeyboardNavigation.TabNavigation="Cycle">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="32,26,32,8" MaxWidth="456">
+                <TextBlock Text="Connect to PostgreSQL" Style="{StaticResource Heading}"/>
+                <TextBlock Text="Enter the connection details for the database that holds your vault."
+                           Foreground="{DynamicResource Secondary}" Margin="0,0,0,16"/>
+
+                <StackPanel x:Name="Fields">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="100"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0">
+                            <Label x:Name="HostLabel" Content="_Host" Target="{Binding ElementName=HostField}"/>
+                            <TextBox x:Name="HostField" Text="localhost" MaxLength="255"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=HostLabel}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <Label x:Name="PortLabel" Content="_Port" Target="{Binding ElementName=PortField}"/>
+                            <TextBox x:Name="PortField" Text="5432" MaxLength="5"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=PortLabel}"/>
+                        </StackPanel>
+                    </Grid>
+                    <Label x:Name="DatabaseLabel" Content="_Database" Target="{Binding ElementName=DatabaseField}"/>
+                    <TextBox x:Name="DatabaseField" Text="password_manager" MaxLength="128"
+                             AutomationProperties.LabeledBy="{Binding ElementName=DatabaseLabel}"/>
+                    <Label x:Name="UsernameLabel" Content="_Username" Target="{Binding ElementName=UsernameField}"/>
+                    <TextBox x:Name="UsernameField" MaxLength="128"
+                             AutomationProperties.LabeledBy="{Binding ElementName=UsernameLabel}"/>
+                    <Label x:Name="PasswordLabel" Content="Database pass_word" Target="{Binding ElementName=PasswordField}"/>
+                    <PasswordBox x:Name="PasswordField" MaxLength="512"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}"/>
+                    <CheckBox x:Name="VerifyCertificate" Content="_Verify the server's TLS certificate"
+                              Foreground="{DynamicResource Ink}" Margin="0,14,0,0"/>
+                </StackPanel>
+
+                <TextBlock Text="Windows Credential Manager saves this connection for your Windows account."
+                           Foreground="{DynamicResource Secondary}" Margin="0,18,0,0"/>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Margin="32,0,32,22" MaxWidth="456">
+            <TextBlock x:Name="ErrorMessage" Text="" Style="{StaticResource Error}"/>
+            <ProgressBar x:Name="Progress" Visibility="Collapsed" IsIndeterminate="True"
+                         Margin="0,12,0,0" AutomationProperties.Name="Testing the database connection"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Content="Cancel" MinWidth="76" IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="ContinueButton" Content="_Test and continue" IsDefault="True"
+                        Style="{StaticResource Primary}" Click="TestAndContinue"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

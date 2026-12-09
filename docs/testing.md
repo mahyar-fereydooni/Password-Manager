@@ -1,12 +1,19 @@
 # Running the application and tests
 
-Use Windows with the .NET 10 SDK and a reachable PostgreSQL database. Configure
-`Vault__ConnectionString` in the environment (or the presentation project's
-`appsettings.json`), then run:
+Use Windows with the .NET 10 SDK and a reachable PostgreSQL database:
 
 ```powershell
 dotnet run --project src/PasswordManager.Presentation
 ```
+
+Database Setup opens when no connection has been configured. Enter the details
+for an existing PostgreSQL database and select **Test and continue**. Windows
+Credential Manager saves the successful connection for the current Windows
+user. To change it, launch the installed **Password Manager Database Setup**
+shortcut or run the application with `--configure-database`.
+
+An explicit `Vault__ConnectionString` environment variable or
+`Vault:ConnectionString` in `appsettings.json` overrides the saved credential.
 
 The application connects and initializes its schema before offering setup or
 unlock. Failed startup stays on the connection screen with a retry action.
@@ -28,6 +35,10 @@ loopback. Never point this setting at a production vault. Milestone 8 tests
 create uniquely named databases and terminate their own backend connections;
 the test account needs database-creation and backend-termination privileges.
 Without the environment variable, PostgreSQL tests are explicitly skipped.
+
+Build the Windows x64 MSI from PowerShell 7 with
+`./installer/Build-Installer.ps1 -Version 0.2.0`. The output is under
+`artifacts/installer/0.2.0/`.
 
 The Windows presentation suite verifies buffer clearing, lock transitions,
 pending-read invalidation, validation, confirmation, and keyboard isolation. Its
