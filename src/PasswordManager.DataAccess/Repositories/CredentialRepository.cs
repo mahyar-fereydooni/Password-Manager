@@ -86,8 +86,19 @@ public sealed class CredentialRepository : ICredentialRepository
     public void Update(CredentialRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
-        record = ValidateAndCopy(record);
+        ApplyUpdate(ValidateAndCopy(record));
+    }
 
+    public void UpdateForKeyRotation(CredentialRecord record, ReadOnlySpan<byte> newKey)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        if (_dbContext.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Key rotation requires an active transaction.");
+        ApplyUpdate(ValidateAndCopy(record, newKey));
+    }
+
+    private void ApplyUpdate(CredentialRecord record)
+    {
         var entity = _dbContext.Credentials.SingleOrDefault(c => c.Id == record.Id)
             ?? throw new InvalidOperationException($"No credential exists with id '{record.Id}'.");
 
@@ -129,23 +140,23 @@ public sealed class CredentialRepository : ICredentialRepository
     // Authentication detects malformed or forged values without accepting caller-owned
     // mutable buffers. It cannot prove which implementation produced valid ciphertext,
     // nor protect direct DbContext/SQL access by code outside this repository.
-    // A future password-rotation operation must provide a transaction-scoped way
-    // to authenticate new-key ciphertext without replacing the active key early.
-    private CredentialRecord ValidateAndCopy(CredentialRecord record) => record with
+    private CredentialRecord ValidateAndCopy(CredentialRecord record) => ValidateAndCopy(record, _keyHolder.UseKey());
+
+    private CredentialRecord ValidateAndCopy(CredentialRecord record, ReadOnlySpan<byte> key) => record with
     {
-        ServiceName = ValidateAndCopy(record.ServiceName),
-        Username = ValidateAndCopy(record.Username),
-        Password = ValidateAndCopy(record.Password),
-        ServiceAddress = record.ServiceAddress is { } address ? ValidateAndCopy(address) : null
+        ServiceName = ValidateAndCopy(record.ServiceName, key),
+        Username = ValidateAndCopy(record.Username, key),
+        Password = ValidateAndCopy(record.Password, key),
+        ServiceAddress = record.ServiceAddress is { } address ? ValidateAndCopy(address, key) : null
     };
 
-    private EncryptedField ValidateAndCopy(EncryptedField field)
+    private EncryptedField ValidateAndCopy(EncryptedField field, ReadOnlySpan<byte> key)
     {
         if (field.Nonce is null || field.Ciphertext is null || field.Tag is null)
             throw new ArgumentException("Encrypted fields must contain a nonce, ciphertext, and tag.");
 
         var copy = new EncryptedField((byte[])field.Nonce.Clone(), (byte[])field.Ciphertext.Clone(), (byte[])field.Tag.Clone());
-        var plaintext = _cipher.Decrypt(copy, _keyHolder.UseKey());
+        var plaintext = _cipher.Decrypt(copy, key);
         CryptographicOperations.ZeroMemory(plaintext);
         return copy;
     }

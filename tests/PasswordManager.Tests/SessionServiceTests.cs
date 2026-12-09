@@ -122,10 +122,20 @@ public class SessionServiceTests
         public Fixture()
         {
             Session = NewSession();
-            Setup = new(Session, Store, Store, kdf, cipher);
+            Setup = new(Session, Store, Store, kdf, cipher, new EmptyCredentials(), Holder);
         }
         public SessionService NewSession() => new(Store, Store, kdf, cipher, Holder, Connector, Clock, Options.Create(new VaultOptions()));
         public void Dispose() { Session.Dispose(); Holder.Dispose(); }
+    }
+    private sealed class EmptyCredentials : ICredentialRepository
+    {
+        public IReadOnlyList<CredentialRecord> List(Guid? categoryId) => [];
+        public Guid Insert(CredentialRecord record) => throw new NotSupportedException();
+        public CredentialRecord Get(Guid id) => throw new NotSupportedException();
+        public void Update(CredentialRecord record) => throw new NotSupportedException();
+        public void UpdateForKeyRotation(CredentialRecord record, ReadOnlySpan<byte> newKey) => throw new NotSupportedException();
+        public void Delete(Guid id) => throw new NotSupportedException();
+        public void AssignCategory(Guid credentialId, Guid? categoryId) => throw new NotSupportedException();
     }
     private sealed class Store : IVaultConfigRepository, IUnitOfWork
     {

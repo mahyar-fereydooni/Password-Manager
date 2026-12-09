@@ -43,6 +43,12 @@ public interface ICredentialRepository
     /// <exception cref="InvalidOperationException">Thrown when no credential has the record's id.</exception>
     void Update(CredentialRecord record);
 
+    /// <summary>
+    /// Stages replacement fields authenticated with the new key during password
+    /// rotation. Requires an active transaction; does not replace the session key.
+    /// </summary>
+    void UpdateForKeyRotation(CredentialRecord record, ReadOnlySpan<byte> newKey);
+
     /// <summary>Removes a credential by its identity.</summary>
     /// <param name="id">The credential identity to delete.</param>
     void Delete(Guid id);

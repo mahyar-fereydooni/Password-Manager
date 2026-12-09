@@ -30,6 +30,47 @@ public sealed class PostgresFactAttribute : FactAttribute
 public class PostgresIntegrationTests
 {
     [PostgresFact]
+    public async Task Rotation_authenticates_new_fields_and_rolls_back_without_replacing_active_key()
+    {
+        await using var context = CreateContext();
+        await new EfSchemaInitializer(context).InitializeAsync();
+        using var holder = new MasterKeyHolder();
+        holder.SetKey(RandomNumberGenerator.GetBytes(32));
+        var oldKey = holder.UseKey();
+        var newKey = RandomNumberGenerator.GetBytes(32);
+        var cipher = new FieldCipher();
+        var repo = new CredentialRepository(context, cipher, holder);
+        using var work = new EfUnitOfWork(context);
+        var oldField = cipher.Encrypt([1, 2, 3], oldKey);
+        work.Begin();
+        var id = repo.Insert(new(Guid.Empty, oldField, oldField, oldField, null));
+        work.Commit();
+        try
+        {
+            var field = cipher.Encrypt([1, 2, 3], newKey);
+            var rotated = new CredentialRecord(id, field, field, field, null);
+            Assert.Throws<InvalidOperationException>(() => repo.UpdateForKeyRotation(rotated, newKey));
+            work.Begin();
+            Assert.Throws<IntegrityException>(() => repo.Update(rotated));
+            Assert.Throws<IntegrityException>(() => repo.UpdateForKeyRotation(rotated, oldKey));
+            repo.UpdateForKeyRotation(rotated, newKey);
+            work.Rollback();
+            Assert.Equal(new byte[] { 1, 2, 3 }, cipher.Decrypt(repo.Get(id).Password, oldKey));
+            work.Begin();
+            repo.UpdateForKeyRotation(rotated, newKey);
+            work.Commit();
+            Assert.Same(oldKey, holder.UseKey());
+            Assert.Equal(new byte[] { 1, 2, 3 }, cipher.Decrypt(repo.Get(id).Password, newKey));
+            Assert.Throws<IntegrityException>(() => cipher.Decrypt(repo.Get(id).Password, oldKey));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(newKey);
+            work.Begin(); repo.Delete(id); work.Commit();
+        }
+    }
+
+    [PostgresFact]
     public async Task Categories_filter_assign_and_delete_without_deleting_credentials()
     {
         await using var context = CreateContext();

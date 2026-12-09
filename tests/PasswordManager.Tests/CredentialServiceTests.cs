@@ -115,6 +115,7 @@ public class CredentialServiceTests
         public CredentialRecord Get(Guid id) => records[id];
         public IReadOnlyList<CredentialRecord> List(Guid? categoryId) => records.Values.Where(r => categoryId is null || associations.Contains((r.Id, categoryId.Value))).ToList();
         public void Update(CredentialRecord record) => records[record.Id] = record;
+        public void UpdateForKeyRotation(CredentialRecord record, ReadOnlySpan<byte> newKey) => Update(record);
         public void Delete(Guid id) => records.Remove(id);
         public void AssignCategory(Guid credentialId, Guid? categoryId)
         {

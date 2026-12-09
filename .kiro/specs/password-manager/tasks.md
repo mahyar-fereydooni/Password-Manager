@@ -310,42 +310,44 @@ _Goal: idle auto-lock, key wipe on close and best-effort on catchable crash path
     - Verify `Application.Exit`, `ProcessExit`, and unhandled-exception handlers call `MasterKeyHolder.Wipe` (cannot verify wiping on uncatchable kills — Req 3.7)
     - _Requirements: 3.5, 3.6_
 
-- [~] 20. Checkpoint — locking hardening
+- [x] 20. Checkpoint — locking hardening
   - Ensure all tests pass, ask the user if questions arise.
+  - Verified 2026-12-09: all 5 session tests pass, including idle-boundary key wiping and connection-loss/reconnection transitions; reviewed WPF activity and termination-handler wiring.
 
 ### Milestone 7 — Master password change
 
 _Goal: change the master password with current-password re-verification, atomic transactional re-encryption with rollback, and key rotation. Depends on Milestones 3, 4._
 
-- [ ] 21. Implement `MasterPasswordService.Change`
-  - [~] 21.1 Implement current-password re-verification and new-password validation
+- [x] 21. Implement `MasterPasswordService.Change`
+  - [x] 21.1 Implement current-password re-verification and new-password validation
     - Re-verify current password against the active master password; on mismatch reject and leave key/salt/verification value unchanged; validate new password length 12–128; on invalid reject and leave state unchanged
     - _Requirements: 8.1, 8.2, 8.3; Design: Change (Requirement 8)_
 
-  - [~] 21.2 Implement atomic re-encryption with rollback and key rotation
+  - [x] 21.2 Implement atomic re-encryption with rollback and key rotation
     - Derive new key with a new salt; inside a single `IUnitOfWork` transaction re-encrypt every credential with fresh nonces and update `vault_config` (new salt + verification value); commit on success (old password no longer unlocks, wipe old key, install new key); on any failure roll back so all credentials, salt, and verification value are identical to before
     - _Requirements: 8.4, 8.5, 8.6, 8.7; Design: Change — atomic re-encryption with rollback_
 
-  - [ ]* 21.3 Write property test that change requires the correct current password
+  - [x]* 21.3 Write property test that change requires the correct current password
     - `// Feature: password-manager, Property 20: Master password change requires the correct current password`
     - **Property 20** — change proceeds only if re-entered current equals active; otherwise rejected and salt/verification value/key unchanged
     - **Validates: Requirements 8.2**
 
-  - [ ]* 21.4 Write property test that change rotates the key
+  - [x]* 21.4 Write property test that change rotates the key
     - `// Feature: password-manager, Property 21: Master password change rotates the key`
     - **Property 21** — after a successful change, the new password unlocks and the old fails, and the new salt differs from the prior salt
     - **Validates: Requirements 8.4, 8.6**
 
-  - [ ]* 21.5 Write property test for atomic re-encryption rollback on failure
+  - [x]* 21.5 Write property test for atomic re-encryption rollback on failure
     - `// Feature: password-manager, Property 22: Atomic re-encryption rolls back on failure`
     - **Property 22** — for any failure injected at any point during re-encryption, the persisted state (all credentials, salt, verification value) is identical to pre-change and the old password still unlocks (fault-injecting fake repo/transaction)
     - **Validates: Requirements 8.5, 8.7**
 
-  - [ ]* 21.6 Write example test that change initiation is available only while unlocked
+  - [x]* 21.6 Write example test that change initiation is available only while unlocked
     - _Requirements: 8.1_
 
-- [~] 22. Checkpoint — master password change
+- [x] 22. Checkpoint — master password change
   - Ensure all tests pass, ask the user if questions arise.
+  - Verified 2026-12-09: solution build succeeds with 0 warnings/errors; full suite has 52 passed, 0 failed, 7 PostgreSQL integration tests skipped (no test database configured). Properties 20–22 run 100 cases each; real PBKDF2 rotation, password boundaries, confirmation, locked-state rejection and connection-loss handling are also covered. The new repository rotation integration test is included but awaits a configured PostgreSQL test database.
 
 ### Milestone 8 — UI wiring & polish
 
