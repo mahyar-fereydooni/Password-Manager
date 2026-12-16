@@ -2,7 +2,6 @@ using PasswordManager.DataAccess.Abstractions;
 
 namespace PasswordManager.DataAccess.Schema;
 
-/// <summary>Connects to the vault and initializes its schema before it can be used.</summary>
 public sealed class VaultStartup(IDatabaseConnector connector, ISchemaInitializer schema)
 {
     public async Task InitializeAsync(CancellationToken cancellationToken = default)

@@ -5,7 +5,6 @@ using PasswordManager.Presentation.ViewModels;
 
 namespace PasswordManager.Presentation.Controls;
 
-/// <summary>View-only adapter: PasswordBox never binds a master password as an immutable string.</summary>
 public static class PasswordInput
 {
     public static readonly DependencyProperty BufferProperty = DependencyProperty.RegisterAttached(

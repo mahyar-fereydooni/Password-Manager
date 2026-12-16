@@ -3,17 +3,6 @@ using PasswordManager.DataAccess.Entities;
 
 namespace PasswordManager.DataAccess;
 
-/// <summary>
-/// The EF Core <see cref="DbContext"/> that owns the vault schema. It exposes a
-/// <see cref="DbSet{TEntity}"/> per table and configures the entity mappings in
-/// <see cref="OnModelCreating"/> so the produced relational schema is identical
-/// to the hand-written reference DDL: a single-row <c>vault_config</c>, the
-/// per-field encrypted <c>credential</c> columns with the
-/// <c>service_address_all_or_none</c> check, the 1–50 <c>char_length</c> check
-/// and case-insensitive <c>UNIQUE</c> index on <c>category</c>, the composite
-/// key and cascading deletes on the <c>credential_category</c> join table, and
-/// the <c>jsonb</c> mapping for <c>kdf_params</c>.
-/// </summary>
 public sealed class VaultDbContext : DbContext
 {
     public VaultDbContext(DbContextOptions<VaultDbContext> options)
@@ -21,19 +10,14 @@ public sealed class VaultDbContext : DbContext
     {
     }
 
-    /// <summary>The single-row vault configuration.</summary>
     public DbSet<VaultConfigEntity> VaultConfigs => Set<VaultConfigEntity>();
 
-    /// <summary>Encrypted credential records.</summary>
     public DbSet<CredentialEntity> Credentials => Set<CredentialEntity>();
 
-    /// <summary>Categories with case-insensitive unique names.</summary>
     public DbSet<CategoryEntity> Categories => Set<CategoryEntity>();
 
-    /// <summary>Credential-to-category associations.</summary>
     public DbSet<CredentialCategoryEntity> CredentialCategories => Set<CredentialCategoryEntity>();
 
-    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -54,8 +38,6 @@ public sealed class VaultDbContext : DbContext
 
             entity.HasKey(e => e.Id);
 
-            // The single-row guard: id is pinned to 1 and the application never
-            // generates it. Default to 1 at the database level too.
             entity.Property(e => e.Id)
                 .HasColumnName("id")
                 .ValueGeneratedNever()
@@ -66,7 +48,6 @@ public sealed class VaultDbContext : DbContext
                 .HasColumnType("bytea")
                 .IsRequired();
 
-            // KdfParameters serialized as JSON, stored in a jsonb column.
             entity.Property(e => e.KdfParams)
                 .HasColumnName("kdf_params")
                 .HasColumnType("jsonb")
@@ -125,8 +106,6 @@ public sealed class VaultDbContext : DbContext
                 .HasDefaultValueSql("gen_random_uuid()")
                 .ValueGeneratedOnAdd();
 
-            // Each sensitive field is three bytea columns (ct, nonce, tag).
-            // No plaintext column exists.
             MapRequiredField(entity.Property(e => e.ServiceNameCt), "service_name_ct");
             MapRequiredField(entity.Property(e => e.ServiceNameNonce), "service_name_nonce");
             MapRequiredField(entity.Property(e => e.ServiceNameTag), "service_name_tag");
@@ -139,8 +118,6 @@ public sealed class VaultDbContext : DbContext
             MapRequiredField(entity.Property(e => e.PasswordNonce), "password_nonce");
             MapRequiredField(entity.Property(e => e.PasswordTag), "password_tag");
 
-            // Optional field: the three columns are nullable together, guarded
-            // by the service_address_all_or_none check constraint.
             MapOptionalField(entity.Property(e => e.ServiceAddressCt), "service_address_ct");
             MapOptionalField(entity.Property(e => e.ServiceAddressNonce), "service_address_nonce");
             MapOptionalField(entity.Property(e => e.ServiceAddressTag), "service_address_tag");
@@ -159,13 +136,11 @@ public sealed class VaultDbContext : DbContext
         });
     }
 
-    /// <summary>Maps a required encrypted-field column to a non-null <c>bytea</c>.</summary>
     private static void MapRequiredField(
         Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<byte[]> property,
         string columnName) =>
         property.HasColumnName(columnName).HasColumnType("bytea").IsRequired();
 
-    /// <summary>Maps an optional encrypted-field column to a nullable <c>bytea</c>.</summary>
     private static void MapOptionalField(
         Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<byte[]?> property,
         string columnName) =>

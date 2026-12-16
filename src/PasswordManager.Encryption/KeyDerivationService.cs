@@ -4,18 +4,10 @@ using PasswordManager.Encryption.Abstractions;
 
 namespace PasswordManager.Encryption;
 
-/// <summary>
-/// PBKDF2/HMAC-SHA256 key derivation backed entirely by the .NET BCL. Uses the
-/// static one-shot <see cref="Rfc2898DeriveBytes.Pbkdf2(ReadOnlySpan{char}, ReadOnlySpan{byte}, int, HashAlgorithmName, int)"/>
-/// so no intermediate <c>Rfc2898DeriveBytes</c> instance retains the password,
-/// and <see cref="RandomNumberGenerator"/> for salt generation.
-/// </summary>
 public sealed class KeyDerivationService : IKeyDerivationService
 {
-    /// <inheritdoc />
     public KdfParameters Parameters { get; } = KdfParameters.Default;
 
-    /// <inheritdoc />
     public byte[] DeriveKey(ReadOnlySpan<char> masterPassword, byte[] salt, KdfParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
@@ -38,7 +30,6 @@ public sealed class KeyDerivationService : IKeyDerivationService
             parameters.KeyLengthBytes);
     }
 
-    /// <inheritdoc />
     public byte[] GenerateSalt(KdfParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);

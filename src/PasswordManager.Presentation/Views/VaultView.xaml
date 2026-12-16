@@ -12,7 +12,6 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Left Sidebar: Search, Filter & Credentials List -->
         <Border Style="{StaticResource Card}" Padding="16">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
@@ -23,7 +22,6 @@
                         <TextBlock Text="Credentials" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center"/>
                     </DockPanel>
 
-                    <!-- Instant Search -->
                     <Label Content="_Search" Target="{Binding ElementName=SearchBox}" Padding="0,0,0,4"/>
                     <Grid Margin="0,0,0,10">
                         <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
@@ -60,7 +58,6 @@
                         </Button>
                     </Grid>
 
-                    <!-- Category Filter + All + Refresh on one compact row -->
                     <Label Content="_Category" Target="{Binding ElementName=CategoryFilter}" Padding="0,0,0,4"/>
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
@@ -99,7 +96,6 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- Manage Categories -->
                 <Border DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="0,10,0,0"
                         BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0">
                     <Expander Header="Manage categories">
@@ -117,7 +113,6 @@
                     </Expander>
                 </Border>
 
-                <!-- Credentials List with 1-Click Copy Password -->
                 <Grid>
                     <ListBox x:Name="CredentialList" ItemsSource="{Binding Credentials}" SelectedItem="{Binding SelectedCredential}"
                              AutomationProperties.Name="Credentials" BorderBrush="{DynamicResource Divider}"
@@ -159,10 +154,8 @@
             </DockPanel>
         </Border>
 
-        <!-- Right Work Area: Details or Editor -->
         <Border Grid.Column="2" Style="{StaticResource Card}">
             <DockPanel>
-                <!-- Status / Clipboard Live Banner -->
                 <Border DockPanel.Dock="Top" Margin="20,16,20,0" Padding="12,8"
                         Background="{DynamicResource AccentTint}" BorderBrush="{DynamicResource AccentTintBorder}"
                         BorderThickness="1" CornerRadius="8">
@@ -193,7 +186,6 @@
                 <Grid>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="24,20" MaxWidth="640">
-                            <!-- Credential Details -->
                             <StackPanel Visibility="{Binding HasDetails, Converter={StaticResource Visible}}">
                                 <DockPanel Margin="0,0,0,12">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
@@ -207,7 +199,6 @@
                                                Margin="0" VerticalAlignment="Center"/>
                                 </DockPanel>
 
-                                <!-- Username + Fast Copy -->
                                 <Label Content="Username" Target="{Binding ElementName=SavedUsername}"/>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
@@ -222,7 +213,6 @@
                                             AutomationProperties.Name="Copy username"/>
                                 </Grid>
 
-                                <!-- Service Address + Fast Copy -->
                                 <Label Content="Service address" Target="{Binding ElementName=SavedAddress}"/>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
@@ -238,7 +228,6 @@
                                             AutomationProperties.Name="Copy service address"/>
                                 </Grid>
 
-                                <!-- Password + One-Click Copy + Reveal/Hide (Zero Layout Shift) -->
                                 <Label Content="Password" Target="{Binding ElementName=SavedPassword}"/>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
@@ -291,7 +280,6 @@
                                     </Button>
                                 </Grid>
 
-                                <!-- Categories Assignment (Compact Single Row) -->
                                 <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,14,0,0">
                                     <StackPanel>
                                         <Label Content="Assign category" Target="{Binding ElementName=Assignment}" Padding="0,0,0,6"/>
@@ -332,7 +320,6 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!-- Empty Selection State -->
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">

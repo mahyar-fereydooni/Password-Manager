@@ -1,6 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Crisp Daylight Vault Light Theme -->
     <SolidColorBrush x:Key="Ink" Color="#0F172A"/>
     <SolidColorBrush x:Key="Secondary" Color="#475569"/>
     <SolidColorBrush x:Key="Canvas" Color="#F1F5F9"/>

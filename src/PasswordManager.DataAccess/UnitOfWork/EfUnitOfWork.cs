@@ -3,16 +3,6 @@ using PasswordManager.DataAccess.Abstractions;
 
 namespace PasswordManager.DataAccess.UnitOfWork;
 
-/// <summary>
-/// <see cref="IUnitOfWork"/> implemented over the shared <see cref="VaultDbContext"/>.
-/// <see cref="Begin"/> opens an EF Core transaction via
-/// <c>DbContext.Database.BeginTransaction()</c>; <see cref="Commit"/> flushes the
-/// context's tracked changes with <c>SaveChanges</c> and commits; and
-/// <see cref="Rollback"/> aborts the transaction. Because every repository is
-/// registered against the same scoped <see cref="VaultDbContext"/>, their writes
-/// are tracked on that context and participate in the ambient transaction, so the
-/// whole operation commits or rolls back as a unit.
-/// </summary>
 public sealed class EfUnitOfWork : IUnitOfWork
 {
     private readonly VaultDbContext _dbContext;
@@ -24,7 +14,6 @@ public sealed class EfUnitOfWork : IUnitOfWork
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     }
 
-    /// <inheritdoc />
     public void Begin()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -38,7 +27,6 @@ public sealed class EfUnitOfWork : IUnitOfWork
         _transaction = _dbContext.Database.BeginTransaction();
     }
 
-    /// <inheritdoc />
     public void Commit()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -51,20 +39,18 @@ public sealed class EfUnitOfWork : IUnitOfWork
 
         try
         {
-            // Flush all tracked changes, then commit so the writes land as a unit.
             _dbContext.SaveChanges();
             _transaction.Commit();
         }
         catch
         {
-            // On any failure flushing or committing, abort so persisted data is
-            // left unchanged, then surface the error to the caller.
             try
             {
                 _transaction.Rollback();
             }
             finally
             {
+                // A later save could retry changes from the failed transaction.
                 _dbContext.ChangeTracker.Clear();
             }
             throw;
@@ -75,15 +61,12 @@ public sealed class EfUnitOfWork : IUnitOfWork
         }
     }
 
-    /// <inheritdoc />
     public void Rollback()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         if (_transaction is null)
         {
-            // Nothing to roll back; treat as a no-op so error-handling paths can
-            // call Rollback unconditionally.
             return;
         }
 
@@ -98,7 +81,6 @@ public sealed class EfUnitOfWork : IUnitOfWork
         }
     }
 
-    /// <inheritdoc />
     public void Dispose()
     {
         if (_disposed)
@@ -106,7 +88,6 @@ public sealed class EfUnitOfWork : IUnitOfWork
             return;
         }
 
-        // Abandon any in-flight transaction without committing.
         if (_transaction is not null)
         {
             _dbContext.ChangeTracker.Clear();

@@ -47,7 +47,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        // Do not dispose the shared context or wipe its key in the middle of a write.
+        // A pending write may still need the session key.
         if (model.Runner.IsBusy) e.Cancel = true;
         base.OnClosing(e);
     }

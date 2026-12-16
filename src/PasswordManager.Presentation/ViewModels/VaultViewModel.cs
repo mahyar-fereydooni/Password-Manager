@@ -51,7 +51,7 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
 
     private void StateChanged(object? sender, VaultState state)
     {
-        // Invalidate pending reads immediately, even before their dispatcher continuation runs.
+        // A late result could expose credentials from a previous session.
         Interlocked.Increment(ref generation);
         dispatcher.Post(() => { if (state != VaultState.Unlocked) Clear(); });
     }

@@ -60,7 +60,7 @@ public sealed class MasterPasswordService(SessionService session, IVaultConfigRe
                 VerificationValue = cipher.Encrypt(VerificationPlaintext, newKey),
                 FailedAttempts = 0, LockoutUntil = null
             });
-            // Connection-loss handling may have wiped the active key while writing.
+            // A disconnect during the write may have cleared the active key.
             if (session.State != VaultState.Unlocked || !holder.HasKey)
                 throw new InvalidOperationException("The vault locked during the password change.");
             unitOfWork.Commit();
@@ -77,7 +77,7 @@ public sealed class MasterPasswordService(SessionService session, IVaultConfigRe
         }
         finally { if (candidate is not null) CryptographicOperations.ZeroMemory(candidate); }
 
-        // Only a committed vault may use the new key. SetKey wipes the old buffer.
+        // The vault may have locked while the transaction committed.
         if (session.State != VaultState.Unlocked)
         {
             CryptographicOperations.ZeroMemory(newKey!);

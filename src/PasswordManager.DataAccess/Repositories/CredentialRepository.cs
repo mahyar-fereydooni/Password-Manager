@@ -8,20 +8,6 @@ using System.Security.Cryptography;
 
 namespace PasswordManager.DataAccess.Repositories;
 
-/// <summary>
-/// <see cref="ICredentialRepository"/> implemented over the shared
-/// <see cref="VaultDbContext"/>. All operations use LINQ queries and EF change
-/// tracking — EF generates parameterized SQL, so no value is ever interpolated
-/// into a raw SQL string. Because sensitive fields cross this
-/// boundary only as <c>EncryptedField</c> values mapped to the entity's
-/// <c>_ct</c>/<c>_nonce</c>/<c>_tag</c> columns, the repository checks their
-/// authentication under the current key before accepting a write.
-/// </summary>
-/// <remarks>
-/// The repository shares the scoped <see cref="VaultDbContext"/> with the unit of
-/// work, so its tracked writes participate in the ambient transaction and are
-/// flushed by <c>IUnitOfWork.Commit</c>.
-/// </remarks>
 public sealed class CredentialRepository : ICredentialRepository
 {
     private readonly VaultDbContext _dbContext;
@@ -35,16 +21,12 @@ public sealed class CredentialRepository : ICredentialRepository
         _keyHolder = keyHolder ?? throw new ArgumentNullException(nameof(keyHolder));
     }
 
-    /// <inheritdoc />
     public Guid Insert(CredentialRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
         record = ValidateAndCopy(record);
 
-        // Assign the identity client-side (unless the caller already supplied one)
-        // so it can be returned immediately: the actual INSERT is deferred to the
-        // unit of work's Commit, long after this method returns. Providing an
-        // explicit value simply overrides the gen_random_uuid() column default.
+        // The caller needs the ID before the insert runs.
         var id = record.Id == Guid.Empty ? Guid.NewGuid() : record.Id;
 
         var entity = new CredentialEntity { Id = id };
@@ -55,7 +37,6 @@ public sealed class CredentialRepository : ICredentialRepository
         return id;
     }
 
-    /// <inheritdoc />
     public CredentialRecord Get(Guid id)
     {
         var entity = _dbContext.Credentials.AsNoTracking().SingleOrDefault(c => c.Id == id)
@@ -64,25 +45,22 @@ public sealed class CredentialRepository : ICredentialRepository
         return ToRecord(entity);
     }
 
-    /// <inheritdoc />
     public IReadOnlyList<CredentialRecord> List(Guid? categoryId)
     {
         IQueryable<CredentialEntity> query = _dbContext.Credentials.AsNoTracking();
 
         if (categoryId is { } id)
         {
-            // Filter to credentials associated with the category via the join entity.
             query = query.Where(c => c.CredentialCategories.Any(cc => cc.CategoryId == id));
         }
 
         return query
             .OrderBy(c => c.CreatedAt)
-            .AsEnumerable()      // materialize rows before projecting via the entity's helpers
+            .AsEnumerable()
             .Select(ToRecord)
             .ToList();
     }
 
-    /// <inheritdoc />
     public void Update(CredentialRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
@@ -106,13 +84,11 @@ public sealed class CredentialRepository : ICredentialRepository
         entity.UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    /// <inheritdoc />
     public void Delete(Guid id)
     {
         var entity = _dbContext.Credentials.SingleOrDefault(c => c.Id == id);
         if (entity is null)
         {
-            // Idempotent delete: a missing row is already in the desired state.
             return;
         }
 
@@ -137,9 +113,6 @@ public sealed class CredentialRepository : ICredentialRepository
             _dbContext.CredentialCategories.Add(new CredentialCategoryEntity { CredentialId = credentialId, CategoryId = id });
     }
 
-    // Authentication detects malformed or forged values without accepting caller-owned
-    // mutable buffers. It cannot prove which implementation produced valid ciphertext,
-    // nor protect direct DbContext/SQL access by code outside this repository.
     private CredentialRecord ValidateAndCopy(CredentialRecord record) => ValidateAndCopy(record, _keyHolder.UseKey());
 
     private CredentialRecord ValidateAndCopy(CredentialRecord record, ReadOnlySpan<byte> key) => record with
@@ -155,6 +128,7 @@ public sealed class CredentialRepository : ICredentialRepository
         if (field.Nonce is null || field.Ciphertext is null || field.Tag is null)
             throw new ArgumentException("Encrypted fields must contain a nonce, ciphertext, and tag.");
 
+        // The caller could change the original bytes after validation.
         var copy = new EncryptedField((byte[])field.Nonce.Clone(), (byte[])field.Ciphertext.Clone(), (byte[])field.Tag.Clone());
         var plaintext = _cipher.Decrypt(copy, key);
         CryptographicOperations.ZeroMemory(plaintext);

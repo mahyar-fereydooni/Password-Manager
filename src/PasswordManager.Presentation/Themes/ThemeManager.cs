@@ -2,9 +2,6 @@ using System.Windows;
 
 namespace PasswordManager.Presentation.Themes;
 
-/// <summary>
-/// Manages runtime switching between the Midnight Vault (dark) and Daylight Vault (light) resource dictionaries.
-/// </summary>
 public static class ThemeManager
 {
     private static readonly Uri DarkThemeUri = new("Themes/DarkTheme.xaml", UriKind.Relative);

@@ -19,10 +19,6 @@ using PasswordManager.Encryption.DependencyInjection;
 
 namespace PasswordManager.Presentation;
 
-/// <summary>
-/// Interaction logic for App.xaml. Hosts the generic-host DI container that
-/// composes every layer in one vault session scope.
-/// </summary>
 public partial class App : System.Windows.Application
 {
     private const string ConnectionStringKey = VaultOptions.SectionName + ":" + nameof(VaultOptions.ConnectionString);
@@ -30,25 +26,19 @@ public partial class App : System.Windows.Application
     private IServiceScope? _sessionScope;
     private IMasterKeyHolder? _keyHolder;
 
-    /// <summary>Convenience accessor for the composed service provider.</summary>
     public IServiceProvider Services => _host?.Services
         ?? throw new InvalidOperationException("The application host has not started.");
 
     private static void ConfigureServices(IConfiguration configuration, IServiceCollection services)
     {
-        // Configuration: bind the tunable vault settings (connection string,
-        // idle timeout, lockout, connect budget, retry count/interval).
         services.Configure<VaultOptions>(configuration.GetSection(VaultOptions.SectionName));
 
-        // Injectable clock so timeouts, lockout, idle, and retry are
-        // deterministically testable; default is the system clock.
         services.AddSingleton<IClock, SystemClock>();
 
         services.AddEncryption();
         services.AddDataAccess();
         services.AddApplicationServices();
 
-        // The window and the services it uses share a single session scope.
         services.AddSingleton<IUiDispatcher>(_ => new UiDispatcher(Current.Dispatcher));
         services.AddSingleton<IClipboardService, ClipboardService>();
         services.AddScoped<IConfirmationService, ConfirmationService>();
@@ -117,7 +107,7 @@ public partial class App : System.Windows.Application
 
         if (edit || string.IsNullOrWhiteSpace(saved))
         {
-            // Closing setup must not shut down WPF before the main window is shown.
+            // Closing setup would otherwise exit the app.
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var setup = new DatabaseSetupWindow(credential, saved, warning);
             if (setup.ShowDialog() != true)

@@ -22,7 +22,6 @@ public sealed class NullClipboardService : IClipboardService
     public void Clear() => last = null;
 }
 
-/// <summary>Owns mutable password input. Replacing, consuming, and clearing wipe the previous buffer.</summary>
 public sealed class SecretBuffer
 {
     private char[] value = [];
@@ -35,7 +34,7 @@ public sealed class SecretBuffer
     public static void Wipe(char[] input) => CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(input.AsSpan()));
 }
 
-/// <summary>Serializes access to the session's EF context and keeps expensive operations off the dispatcher.</summary>
+// The shared DbContext cannot run concurrent operations.
 public sealed partial class OperationRunner : ObservableObject
 {
     [ObservableProperty] private bool isBusy;

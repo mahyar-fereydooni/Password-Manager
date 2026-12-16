@@ -2,7 +2,6 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <BooleanToVisibilityConverter x:Key="Visible"/>
 
-    <!-- Vector Glyphs (16x16 / 24x24 viewboxes) -->
     <Geometry x:Key="LockGlyph">M6,10 L6,7 A6,6 0 0 1 18,7 L18,10 M4,10 H20 V22 H4 Z M12,14 V18</Geometry>
     <Geometry x:Key="SunGlyph">M12,3 V5 M12,19 V21 M4.22,4.22 L5.64,5.64 M18.36,18.36 L19.78,19.78 M3,12 H5 M19,12 H21 M4.22,19.78 L5.64,18.36 M18.36,5.64 L19.78,4.22 M16,12 A4,4 0 1 1 8,12 A4,4 0 0 1 16,12 Z</Geometry>
     <Geometry x:Key="MoonGlyph">M21,12.79 A9,9 0 1 1 11.21,3 A7,7 0 0 0 21,12.79 Z</Geometry>
@@ -14,7 +13,6 @@
     <Geometry x:Key="RefreshGlyph">M20,12 A8,8 0 1 1 17.6,6.3 M20,4 V9 H15</Geometry>
     <Geometry x:Key="CloseGlyph">M6,6 L18,18 M18,6 L6,18</Geometry>
 
-    <!-- Window & Typography -->
     <Style TargetType="Window">
         <Setter Property="FontFamily" Value="Segoe UI"/>
         <Setter Property="FontSize" Value="14"/>
@@ -59,7 +57,6 @@
         <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
     </Style>
 
-    <!-- Cards with Subtle Depth & Entrance Motion -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Surface}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Divider}"/>
@@ -130,7 +127,6 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
-    <!-- ToolTip -->
     <Style TargetType="ToolTip">
         <Setter Property="Background" Value="{DynamicResource SurfaceElevated}"/>
         <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
@@ -140,7 +136,6 @@
         <Setter Property="FontSize" Value="12"/>
     </Style>
 
-    <!-- ScrollBar -->
     <Style TargetType="ScrollBar">
         <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False"/>
         <Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
@@ -189,7 +184,6 @@
         </Style.Triggers>
     </Style>
 
-    <!-- ProgressBar -->
     <Style TargetType="ProgressBar">
         <Setter Property="Background" Value="{DynamicResource Divider}"/>
         <Setter Property="Foreground" Value="{DynamicResource AccentIcon}"/>
@@ -197,7 +191,6 @@
         <Setter Property="Height" Value="4"/>
     </Style>
 
-    <!-- TextBox (Themed + Animated Focus/Hover) -->
     <Style TargetType="TextBox">
         <Setter Property="Padding" Value="11,8"/>
         <Setter Property="MinHeight" Value="40"/>
@@ -267,7 +260,6 @@
         </Setter>
     </Style>
 
-    <!-- PasswordBox (Themed + Animated Focus/Hover) -->
     <Style TargetType="PasswordBox">
         <Setter Property="Padding" Value="11,8"/>
         <Setter Property="MinHeight" Value="40"/>
@@ -333,7 +325,6 @@
         </Setter>
     </Style>
 
-    <!-- Buttons (Animated Hover Overlay, Press Scale, Focus Ring) -->
     <Style TargetType="Button">
         <Setter Property="Padding" Value="14,8"/>
         <Setter Property="MinHeight" Value="40"/>
@@ -528,7 +519,6 @@
         <Setter Property="Margin" Value="0"/>
     </Style>
 
-    <!-- ComboBox (Themed + Rotating Chevron) -->
     <Style TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -676,7 +666,6 @@
         </Setter>
     </Style>
 
-    <!-- ListBox & ListBoxItem (Animated Hover + Active Indicator Pill) -->
     <Style TargetType="ListBox">
         <Setter Property="Background" Value="{DynamicResource SurfaceElevated}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Divider}"/>
@@ -759,7 +748,6 @@
         </Setter>
     </Style>
 
-    <!-- Expander (Themed + Animated Chevron) -->
     <Style TargetType="Expander">
         <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>

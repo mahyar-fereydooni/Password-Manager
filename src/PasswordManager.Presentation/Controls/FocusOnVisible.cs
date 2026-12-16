@@ -4,7 +4,6 @@ using System.Windows.Threading;
 
 namespace PasswordManager.Presentation.Controls;
 
-/// <summary>Moves keyboard focus into a newly displayed task without putting workflow logic in views.</summary>
 public static class FocusOnVisible
 {
     public static readonly DependencyProperty EnabledProperty = DependencyProperty.RegisterAttached(
