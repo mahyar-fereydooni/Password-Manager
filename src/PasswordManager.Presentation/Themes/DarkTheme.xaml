@@ -1,0 +1,36 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Midnight Vault Dark Theme -->
+    <SolidColorBrush x:Key="Ink" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="Secondary" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="Canvas" Color="#0B1120"/>
+    <SolidColorBrush x:Key="HeaderBg" Color="#111827"/>
+    <SolidColorBrush x:Key="Surface" Color="#151E32"/>
+    <SolidColorBrush x:Key="SurfaceElevated" Color="#1E293B"/>
+    <SolidColorBrush x:Key="SurfaceSelected" Color="#11342E"/>
+    <SolidColorBrush x:Key="Divider" Color="#243047"/>
+    <SolidColorBrush x:Key="FieldBorder" Color="#334155"/>
+    <SolidColorBrush x:Key="FieldBorderHover" Color="#475569"/>
+
+    <SolidColorBrush x:Key="Accent" Color="#047857"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#059669"/>
+    <SolidColorBrush x:Key="AccentPressed" Color="#065F46"/>
+    <SolidColorBrush x:Key="AccentIcon" Color="#34D399"/>
+    <SolidColorBrush x:Key="AccentTint" Color="#0C2926"/>
+    <SolidColorBrush x:Key="AccentTintBorder" Color="#115E59"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/>
+
+    <SolidColorBrush x:Key="Danger" Color="#F87171"/>
+    <SolidColorBrush x:Key="DangerHoverBg" Color="#2D161E"/>
+    <SolidColorBrush x:Key="DangerBorder" Color="#7F1D1D"/>
+
+    <SolidColorBrush x:Key="OverlayHover" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="OverlayPressed" Color="#22FFFFFF"/>
+
+    <SolidColorBrush x:Key="DisabledFg" Color="#64748B"/>
+    <SolidColorBrush x:Key="DisabledBg" Color="#111827"/>
+
+    <SolidColorBrush x:Key="ScrollThumb" Color="#334155"/>
+    <SolidColorBrush x:Key="ScrollThumbHover" Color="#475569"/>
+    <Color x:Key="CardShadowColor">#000000</Color>
+</ResourceDictionary>
